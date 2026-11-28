@@ -1,0 +1,12 @@
+{
+  "workbench.editorAssociations": {
+    "*.vcd": "wavetrace.vcd"
+  },
+  "files.associations": {
+    "*.sv": "systemverilog",
+    "*.svh": "systemverilog"
+  },
+  "verilog.linting.linter": "verilator",
+  "verilog.linting.verilator.arguments": "-Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM -Wno-MODDUP -y rtl rtl/rv32i_pkg.sv",
+  "verilog.linting.verilator.runAtFileLocation": false
+}

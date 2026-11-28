@@ -1,7 +1,22 @@
+# Verilator build & simulation outputs
 obj_dir/
 *.vcd
 *.fst
 retire_log.txt
 golden_log.txt
+
+# Temp / scratch artifacts (keep tb/programs/*.s and tb/programs/*.hex tracked)
+*.hex
+!tb/programs/*.hex
+tmp/
+*.tmp
+*.log
+
+# Python & OS/editor artifacts
 __pycache__/
+*.pyc
 .DS_Store
+.~lock.*
+*.swp
+*.swo
+*~
