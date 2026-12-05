@@ -4,44 +4,39 @@ To keep parallel work across Phases 1–3 and Bonus clean and conflict-free, all
 
 ---
 
-## 1. Team Roster & Assignments
+## 1. Phase Ownership & Team Roster
 
-| # | Full Name | ID | Sec | BN | GitHub | Branch | Role & Scope |
-| :---: | :--- | :---: | :---: | :---: | :--- | :--- | :--- |
-| 1 | Adham Mohamed Elsadiq | 91240142 | 1 | 17 | `Adham-M-elsadiq` | `phase2-branches` | Team Lead, Phase 0 Baseline, Integration, & Phase 2A Branch Execution + 2-Bit BHT/BTB |
-| 2 | Radwa Ahmed Abd-Elsattar | 91240969 | 2 | 6 | `Radwa-Ahmedx3` | `phase1-hazards` | Phase 1 Pipeline Hazards — EX/MEM Forwarding & 1-Cycle Load-Use Stall (`rtl/hazard_unit.sv`) |
-| 3 | Ahmed Wael Mohammed | 91240930 | 1 | 16 | `Euro-Max` | `phase2-exceptions` | Phase 2B Precise Exceptions, Trap Handler Redirect & Static vs. Dynamic CPI Analysis |
-| 4 | Kerolos Samir Khalil | 91240586 | 3 | 7 | `Kerolos-Samir-Karas` | `phase3-tlb` | Phase 3A 4–8 Entry TLB & Single-Level Page Table Walker (`rtl/tlb.sv`) |
-| 5 | Mark Youssef Shawky | 91240595 | 3 | 8 | `Mark-155` | `phase3-cache` | Phase 3B Direct-Mapped/2-Way Cache & Miss Stall Controller (`rtl/cache.sv`) |
-| 6 | Muhammad Sameer Abdelhamid Abdelhay | 91240662 | 3 | 21 | `mhmd-sameer309` | `bonus-assertions` | Bonus Verilator Pipeline Assertions (`assert`), Functional Coverage (`--coverage`), & Final Report Assembly |
+| Phase | Scope | Owner(s) | ID | Sec | BN | GitHub |
+| :--- | :--- | :--- | :---: | :---: | :---: | :--- |
+| **Phase 0** | Baseline Datapath Check | Adham Mohamed Elsadiq | 91240142 | 1 | 17 | `Adham-M-elsadiq` |
+| **Phase 1** | Pipeline Hazards | Radwa Ahmed Abd-Elsattar | 91240969 | 2 | 6 | `Radwa-Ahmedx3` |
+| **Phase 2** | Exceptions & Branch Prediction *(sub-tasks split flexibly between paired owners)* | Adham Mohamed Elsadiq<br>Ahmed Wael Mohammed | 91240142<br>91240930 | 1<br>1 | 17<br>16 | `Adham-M-elsadiq`<br>`Euro-Max` |
+| **Phase 3** | Memory Hierarchy *(sub-tasks split flexibly between paired owners)* | Kerolos Samir Khalil<br>Mark Youssef Shawky | 91240586<br>91240595 | 3<br>3 | 7<br>8 | `Kerolos-Samir-Karas`<br>`Mark-155` |
+| **Phase 4 / Bonus** | Assertions & Coverage | Muhammad Sameer Abdelhamid Abdelhay | 91240662 | 3 | 21 | `mhmd-sameer309` |
 
 ---
 
 ## 2. Branching & Merge Order
 * **Never commit directly to `main`.**
-* Create and work on dedicated feature branches:
-  * `phase1-hazards`
-  * `phase2-branches`
-  * `phase2-exceptions`
-  * `phase3-tlb`
-  * `phase3-cache`
-  * `bonus-assertions`
+* Create and work on dedicated phase branches (paired owners in Phase 2 and Phase 3 may work together on the phase branch or split sub-branches as needed):
+  * Phase 1 (`phase1`)
+  * Phase 2 (`phase2`)
+  * Phase 3 (`phase3`)
+  * Bonus (`bonus`)
 * Always **rebase onto `origin/main`** before opening a PR / merging, and merge strictly in order:
-  `Phase 0 (main) -> phase1-hazards -> phase2-branches -> phase2-exceptions -> phase3-tlb -> phase3-cache -> bonus-assertions`
+  `Phase 0 (main) -> Phase 1 -> Phase 2 -> Phase 3 -> Bonus`
 
 ---
 
 ## 3. File Ownership per Phase
 Respect module and test ownership to avoid merge conflicts:
 
-| Phase / Track | Owner | Owned RTL / TB Files | Owned Test Programs | Owned Docs |
+| Phase | Owner(s) | Owned RTL / TB Files | Owned Test Programs | Owned Docs |
 | :--- | :--- | :--- | :--- | :--- |
 | **Phase 1** | Radwa Ahmed Abd-Elsattar | `rtl/hazard_unit.sv` *(+ hazard wiring in `rtl/core_top.sv`)* | `tb/programs/p1_*.s` | `docs/sections/phase1_notes.md` |
-| **Phase 2A** | Adham Mohamed Elsadiq | `rtl/branch_predictor.sv` + branch decode/execute (`rtl/id_stage.sv`, `rtl/ex_stage.sv`, `rtl/core_top.sv`) | `tb/programs/p2_*.s` | `docs/sections/phase2_notes.md` |
-| **Phase 2B** | Ahmed Wael Mohammed | Exception detection, flush & trap redirect (`rtl/id_stage.sv`, `rtl/ex_stage.sv`, `rtl/core_top.sv`) + CPI analysis | `tb/programs/p2_*.s` | `docs/sections/phase2_notes.md` |
-| **Phase 3A** | Kerolos Samir Khalil | `rtl/tlb.sv` + TLB/walker integration | `tb/programs/p3_*.s` | `docs/sections/phase3_notes.md` |
-| **Phase 3B** | Mark Youssef Shawky | `rtl/cache.sv` + cache/miss-stall integration (`rtl/if_stage.sv`, `rtl/mem_stage.sv`, `rtl/core_top.sv`) | `tb/programs/p3_*.s` | `docs/sections/phase3_notes.md` |
-| **Bonus** | Muhammad Sameer Abdelhamid Abdelhay | Verilator assertions (`assert` in `rtl/core_top.sv`) & functional coverage (`--coverage` in `tb/tb_core.sv` / `Makefile`) | Bonus coverage tests | Final `docs/report_template.md` assembly |
+| **Phase 2** | Adham Mohamed Elsadiq & Ahmed Wael Mohammed | `rtl/branch_predictor.sv` + branch/exception logic (`rtl/id_stage.sv`, `rtl/ex_stage.sv`, `rtl/core_top.sv`) | `tb/programs/p2_*.s` | `docs/sections/phase2_notes.md` |
+| **Phase 3** | Kerolos Samir Khalil & Mark Youssef Shawky | `rtl/cache.sv`, `rtl/tlb.sv` *(+ memory-hierarchy wiring in `rtl/if_stage.sv`, `rtl/mem_stage.sv`, `rtl/core_top.sv`)* | `tb/programs/p3_*.s` | `docs/sections/phase3_notes.md` |
+| **Phase 4 / Bonus** | Muhammad Sameer Abdelhamid Abdelhay | Verilator assertions (`assert` in `rtl/core_top.sv`) & functional coverage (`--coverage` in `tb/tb_core.sv` / `Makefile`) | Bonus coverage tests | Final `docs/report_template.md` assembly |
 
 ---
 
@@ -52,7 +47,7 @@ Respect module and test ownership to avoid merge conflicts:
   * `docs/sections/phase1_notes.md`
   * `docs/sections/phase2_notes.md`
   * `docs/sections/phase3_notes.md`
-* Consolidate `docs/sections/phase<X>_notes.md` into `docs/report_template.md` only during final report assembly on `bonus-assertions` / final integration.
+* Consolidate `docs/sections/phase<X>_notes.md` into `docs/report_template.md` only during final report assembly.
 
 ---
 

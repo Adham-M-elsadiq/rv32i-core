@@ -13,12 +13,19 @@
 
 | # | Full Name | Student ID | Sec | BN | GitHub | Primary Contribution(s) |
 | :---: | :--- | :---: | :---: | :---: | :--- | :--- |
-| 1 | Adham Mohamed Elsadiq | 91240142 | 1 | 17 | `Adham-M-elsadiq` | Team Lead, Phase 0 Baseline, Integration, & Phase 2A Branch Execution + 2-Bit BHT/BTB (`phase2-branches`) |
-| 2 | Radwa Ahmed Abd-Elsattar | 91240969 | 2 | 6 | `Radwa-Ahmedx3` | Phase 1 Pipeline Hazards — EX/MEM Forwarding & 1-Cycle Load-Use Stall (`phase1-hazards`, `rtl/hazard_unit.sv`) |
-| 3 | Ahmed Wael Mohammed | 91240930 | 1 | 16 | `Euro-Max` | Phase 2B Precise Exceptions, Trap Handler Redirect & Static vs. Dynamic CPI Analysis (`phase2-exceptions`) |
-| 4 | Kerolos Samir Khalil | 91240586 | 3 | 7 | `Kerolos-Samir-Karas` | Phase 3A 4–8 Entry TLB & Single-Level Page Table Walker (`phase3-tlb`, `rtl/tlb.sv`) |
-| 5 | Mark Youssef Shawky | 91240595 | 3 | 8 | `Mark-155` | Phase 3B Direct-Mapped/2-Way Cache & Miss Stall Controller (`phase3-cache`, `rtl/cache.sv`) |
-| 6 | Muhammad Sameer Abdelhamid Abdelhay | 91240662 | 3 | 21 | `mhmd-sameer309` | Bonus Verilator Pipeline Assertions (`assert`), Functional Coverage (`--coverage`), & Final Report Assembly (`bonus-assertions`) |
+| 1 | Adham Mohamed Elsadiq | 91240142 | 1 | 17 | `Adham-M-elsadiq` | Phase 0 (Baseline Datapath Check) & Phase 2 (Exceptions & Branch Prediction) |
+| 2 | Radwa Ahmed Abd-Elsattar | 91240969 | 2 | 6 | `Radwa-Ahmedx3` | Phase 1 (Pipeline Hazards) |
+| 3 | Ahmed Wael Mohammed | 91240930 | 1 | 16 | `Euro-Max` | Phase 2 (Exceptions & Branch Prediction) |
+| 4 | Kerolos Samir Khalil | 91240586 | 3 | 7 | `Kerolos-Samir-Karas` | Phase 3 (Memory Hierarchy) |
+| 5 | Mark Youssef Shawky | 91240595 | 3 | 8 | `Mark-155` | Phase 3 (Memory Hierarchy) |
+| 6 | Muhammad Sameer Abdelhamid Abdelhay | 91240662 | 3 | 21 | `mhmd-sameer309` | Phase 4 / Bonus (Assertions & Coverage) |
+
+#### Phase Ownership Summary
+* **Phase 0 (Baseline Datapath Check):** Adham Mohamed Elsadiq (`Adham-M-elsadiq`)
+* **Phase 1 (Pipeline Hazards):** Radwa Ahmed Abd-Elsattar (`Radwa-Ahmedx3`)
+* **Phase 2 (Exceptions & Branch Prediction):** Adham Mohamed Elsadiq (`Adham-M-elsadiq`) & Ahmed Wael Mohammed (`Euro-Max`)
+* **Phase 3 (Memory Hierarchy):** Kerolos Samir Khalil (`Kerolos-Samir-Karas`) & Mark Youssef Shawky (`Mark-155`)
+* **Phase 4 / Bonus (Assertions & Coverage):** Muhammad Sameer Abdelhamid Abdelhay (`mhmd-sameer309`)
 
 ---
 
