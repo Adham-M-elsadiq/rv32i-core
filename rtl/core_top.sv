@@ -1,48 +1,98 @@
 // ============================================================
 // core_top.sv — 5-stage in-order RV32I pipeline top level.
 //
+// Phase 2 additions:
+//   - Instantiates branch_predictor (2-bit BHT + tagged BTB) in IF
+//   - Pipelines predicted taken/target to EX for misprediction check
+//   - Resolves conditional branches + JAL/JALR in EX
+//   - Precise synchronous exceptions (illegal, ECALL, misaligned
+//     load/store/target) committed in MEM with epc/cause capture
+//   - Enforces priority: trap_flush (MEM) > branch_flush (EX) > stall
+//
 // Retirement is observed by tb/tb_core.sv via hierarchical
 // references into the MEM/WB registers (memwb_*_q). Do not
 // rename those signals without updating tb/tb_core.sv.
 // ============================================================
-module core_top import rv32i_pkg::*; (
+module core_top import rv32i_pkg::*; #(
+    parameter logic [31:0] TRAP_VECTOR = 32'h0000_0100
+) (
     input logic clk,
     input logic rst_n
 );
 
-  // ================= IF =================
+  // ================= IF + Branch Predictor =================
   logic [31:0] if_pc, if_instr;
   logic        stall_if, stall_id, bubble_ex;
-  logic        jump_taken_ex;
-  logic [31:0] jump_target_ex;
+  logic        pred_taken_if;
+  logic [31:0] pred_target_if;
+
+  logic        trap_taken_mem;
+  logic        redirect_ex;
+  logic [31:0] redirect_target_ex;
+
+  logic        if_pc_redirect;
+  logic [31:0] if_pc_target;
+
+  // Step 1: Next-PC redirect priority in IF
+  //   Highest to lowest: MEM trap redirect -> EX mispredict/jump recovery
+  //   -> speculative BTB+BHT prediction (gated by !stall_if).
+  assign if_pc_redirect = trap_taken_mem || redirect_ex || (!stall_if && pred_taken_if);
+  assign if_pc_target   = trap_taken_mem ? TRAP_VECTOR :
+                          (redirect_ex   ? redirect_target_ex : pred_target_if);
 
   if_stage if_stage_inst (
       .clk           (clk),
       .rst_n         (rst_n),
       .stall         (stall_if),
-      .pc_sel_jump   (jump_taken_ex),
-      .pc_jump_target(jump_target_ex),
+      .pc_sel_jump   (if_pc_redirect),
+      .pc_jump_target(if_pc_target),
       .pc_out        (if_pc),
       .instr_out     (if_instr)
+  );
+
+  logic        bp_update_en;
+  logic [31:0] bp_update_pc;
+  logic        bp_update_taken;
+  logic [31:0] bp_update_target;
+
+  branch_predictor #(.ENTRIES(64)) branch_predictor_inst (
+      .clk          (clk),
+      .rst_n        (rst_n),
+      .fetch_pc     (if_pc),
+      .pred_taken   (pred_taken_if),
+      .pred_target  (pred_target_if),
+      .update_en    (bp_update_en),
+      .update_pc    (bp_update_pc),
+      .update_taken (bp_update_taken),
+      .update_target(bp_update_target)
   );
 
   // ============== IF/ID register ==============
   logic        ifid_valid_q;
   logic [31:0] ifid_pc_q, ifid_instr_q;
+  logic        ifid_pred_taken_q;
+  logic [31:0] ifid_pred_target_q;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-      ifid_valid_q <= 1'b0;
-      ifid_pc_q    <= 32'd0;
-      ifid_instr_q <= 32'h0000_0013; // NOP
-    end else if (jump_taken_ex) begin
-      ifid_valid_q <= 1'b0;
-      ifid_pc_q    <= 32'd0;
-      ifid_instr_q <= 32'h0000_0013;
+      ifid_valid_q       <= 1'b0;
+      ifid_pc_q          <= 32'd0;
+      ifid_instr_q       <= 32'h0000_0013; // NOP
+      ifid_pred_taken_q  <= 1'b0;
+      ifid_pred_target_q <= 32'd0;
+    end else if (trap_taken_mem || redirect_ex) begin
+      // Step 2: Flush wrong-path IF/ID instruction on trap or EX mispredict/jump
+      ifid_valid_q       <= 1'b0;
+      ifid_pc_q          <= 32'd0;
+      ifid_instr_q       <= 32'h0000_0013;
+      ifid_pred_taken_q  <= 1'b0;
+      ifid_pred_target_q <= 32'd0;
     end else if (!stall_id) begin
-      ifid_valid_q <= 1'b1;
-      ifid_pc_q    <= if_pc;
-      ifid_instr_q <= if_instr;
+      ifid_valid_q       <= 1'b1;
+      ifid_pc_q          <= if_pc;
+      ifid_instr_q       <= if_instr;
+      ifid_pred_taken_q  <= pred_taken_if;
+      ifid_pred_target_q <= pred_target_if;
     end
   end
 
@@ -75,38 +125,47 @@ module core_top import rv32i_pkg::*; (
   logic [31:0] idex_pc_q, idex_rs1_q, idex_rs2_q, idex_imm_q;
   logic [4:0]  idex_rs1_addr_q, idex_rs2_addr_q, idex_rd_addr_q;
   ctrl_t       idex_ctrl_q;
+  logic        idex_pred_taken_q;
+  logic [31:0] idex_pred_target_q;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-      idex_valid_q    <= 1'b0;
-      idex_ctrl_q     <= '0;
-      idex_pc_q       <= 32'd0;
-      idex_rs1_q      <= 32'd0;
-      idex_rs2_q      <= 32'd0;
-      idex_imm_q      <= 32'd0;
-      idex_rs1_addr_q <= 5'd0;
-      idex_rs2_addr_q <= 5'd0;
-      idex_rd_addr_q  <= 5'd0;
-    end else if (jump_taken_ex || bubble_ex) begin
-      idex_valid_q    <= 1'b0;
-      idex_ctrl_q     <= '0;
-      idex_pc_q       <= 32'd0;
-      idex_rs1_q      <= 32'd0;
-      idex_rs2_q      <= 32'd0;
-      idex_imm_q      <= 32'd0;
-      idex_rs1_addr_q <= 5'd0;
-      idex_rs2_addr_q <= 5'd0;
-      idex_rd_addr_q  <= 5'd0;
+      idex_valid_q       <= 1'b0;
+      idex_ctrl_q        <= '0;
+      idex_pc_q          <= 32'd0;
+      idex_rs1_q         <= 32'd0;
+      idex_rs2_q         <= 32'd0;
+      idex_imm_q         <= 32'd0;
+      idex_rs1_addr_q    <= 5'd0;
+      idex_rs2_addr_q    <= 5'd0;
+      idex_rd_addr_q     <= 5'd0;
+      idex_pred_taken_q  <= 1'b0;
+      idex_pred_target_q <= 32'd0;
+    end else if (trap_taken_mem || redirect_ex || bubble_ex) begin
+      // Step 3: Flush ID/EX on trap, EX mispredict/jump, or load-use bubble
+      idex_valid_q       <= 1'b0;
+      idex_ctrl_q        <= '0;
+      idex_pc_q          <= 32'd0;
+      idex_rs1_q         <= 32'd0;
+      idex_rs2_q         <= 32'd0;
+      idex_imm_q         <= 32'd0;
+      idex_rs1_addr_q    <= 5'd0;
+      idex_rs2_addr_q    <= 5'd0;
+      idex_rd_addr_q     <= 5'd0;
+      idex_pred_taken_q  <= 1'b0;
+      idex_pred_target_q <= 32'd0;
     end else begin
-      idex_valid_q    <= ifid_valid_q;
-      idex_ctrl_q     <= ifid_valid_q ? id_ctrl : '0;
-      idex_pc_q       <= ifid_pc_q;
-      idex_rs1_q      <= id_rs1_data;
-      idex_rs2_q      <= id_rs2_data;
-      idex_imm_q      <= id_imm;
-      idex_rs1_addr_q <= id_rs1_addr;
-      idex_rs2_addr_q <= id_rs2_addr;
-      idex_rd_addr_q  <= id_rd_addr;
+      idex_valid_q       <= ifid_valid_q;
+      idex_ctrl_q        <= ifid_valid_q ? id_ctrl : '0;
+      idex_pc_q          <= ifid_pc_q;
+      idex_rs1_q         <= id_rs1_data;
+      idex_rs2_q         <= id_rs2_data;
+      idex_imm_q         <= id_imm;
+      idex_rs1_addr_q    <= id_rs1_addr;
+      idex_rs2_addr_q    <= id_rs2_addr;
+      idex_rd_addr_q     <= id_rd_addr;
+      idex_pred_taken_q  <= ifid_pred_taken_q;
+      idex_pred_target_q <= ifid_pred_target_q;
     end
   end
 
@@ -116,29 +175,87 @@ module core_top import rv32i_pkg::*; (
   logic [31:0] exmem_alu_result_q, exmem_pc4_q, exmem_fwd_data, memwb_wb_data_q;
   ctrl_t       exmem_ctrl_q;
 
+  logic [31:0] jump_target_ex, branch_target_ex;
+  logic        jump_taken_ex, branch_taken_ex;
+  logic        ex_misaligned_exc, ex_inst_misaligned_exc;
+
   // Forward PC+4 for JAL/JALR, otherwise ALU result
   assign exmem_fwd_data = (exmem_ctrl_q.wb_sel == WB_PC4) ? exmem_pc4_q : exmem_alu_result_q;
 
   ex_stage ex_stage_inst (
-      .ctrl          (idex_ctrl_q),
-      .pc            (idex_pc_q),
-      .rs1_data      (idex_rs1_q),
-      .rs2_data      (idex_rs2_q),
-      .imm           (idex_imm_q),
-      .fwd_a_sel     (fwd_a_sel),
-      .fwd_b_sel     (fwd_b_sel),
-      .fwd_exmem_data(exmem_fwd_data),
-      .fwd_memwb_data(memwb_wb_data_q),
-      .alu_result    (ex_alu_result),
-      .store_data    (ex_store_data),
-      .jump_target   (jump_target_ex),
-      .jump_taken    (jump_taken_ex)
+      .ctrl               (idex_ctrl_q),
+      .pc                 (idex_pc_q),
+      .rs1_data           (idex_rs1_q),
+      .rs2_data           (idex_rs2_q),
+      .imm                (idex_imm_q),
+      .fwd_a_sel          (fwd_a_sel),
+      .fwd_b_sel          (fwd_b_sel),
+      .fwd_exmem_data     (exmem_fwd_data),
+      .fwd_memwb_data     (memwb_wb_data_q),
+      .alu_result         (ex_alu_result),
+      .store_data         (ex_store_data),
+      .jump_target        (jump_target_ex),
+      .jump_taken         (jump_taken_ex),
+      .branch_target      (branch_target_ex),
+      .branch_taken       (branch_taken_ex),
+      .misaligned_exc     (ex_misaligned_exc),
+      .inst_misaligned_exc(ex_inst_misaligned_exc)
   );
+
+  // Step 4: Combine synchronous exception sources detected up through EX
+  //   Exceptions are carried to EX/MEM so older instructions always commit first.
+  logic        ex_exc_valid;
+  logic [31:0] ex_exc_cause;
+
+  assign ex_exc_valid = idex_valid_q && (
+      idex_ctrl_q.illegal ||
+      idex_ctrl_q.is_ecall ||
+      ex_misaligned_exc ||
+      ex_inst_misaligned_exc
+  );
+
+  always_comb begin
+    if (idex_ctrl_q.illegal)         ex_exc_cause = 32'd2;  // Illegal instruction
+    else if (idex_ctrl_q.is_ecall)   ex_exc_cause = 32'd11; // ECALL (M-mode)
+    else if (ex_inst_misaligned_exc) ex_exc_cause = 32'd0;  // Instruction address misaligned
+    else if (idex_ctrl_q.mem_write)  ex_exc_cause = 32'd6;  // Store address misaligned
+    else                             ex_exc_cause = 32'd4;  // Load address misaligned
+  end
+
+  // Step 5: Compare EX control resolution against IF prediction
+  //   A faulting instruction never causes a branch redirect or BTB update.
+  logic        actual_taken_ex;
+  logic [31:0] actual_target_ex;
+  logic        mispredict_ex;
+
+  assign actual_taken_ex  = !ex_exc_valid && (jump_taken_ex || branch_taken_ex);
+  assign actual_target_ex = jump_taken_ex ? jump_target_ex : branch_target_ex;
+
+  assign mispredict_ex = idex_valid_q && !ex_exc_valid && (
+      (actual_taken_ex != idex_pred_taken_q) ||
+      (actual_taken_ex && (actual_target_ex != idex_pred_target_q))
+  );
+
+  assign redirect_ex        = mispredict_ex;
+  assign redirect_target_ex = actual_taken_ex ? actual_target_ex : (idex_pc_q + 32'd4);
+
+  // Train BTB+BHT on valid, non-faulting conditional branches and PC-relative JALs
+  logic bp_track_cond_ex;
+  assign bp_track_cond_ex = idex_ctrl_q.is_branch;
+  assign bp_update_en     = idex_valid_q &&
+                            (idex_ctrl_q.is_branch || (idex_ctrl_q.is_jump && idex_ctrl_q.opa_sel == OP_A_PC)) &&
+                            !ex_exc_valid && !trap_taken_mem;
+  assign bp_update_pc     = idex_pc_q;
+  assign bp_update_taken  = branch_taken_ex || jump_taken_ex;
+  assign bp_update_target = actual_target_ex;
 
   // ============== EX/MEM register ==============
   logic        exmem_valid_q;
   logic [31:0] exmem_store_data_q;
   logic [4:0]  exmem_rd_addr_q;
+  logic [31:0] exmem_pc_q;
+  logic        exmem_exc_valid_q;
+  logic [31:0] exmem_exc_cause_q;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -148,6 +265,20 @@ module core_top import rv32i_pkg::*; (
       exmem_store_data_q <= 32'd0;
       exmem_pc4_q        <= 32'd0;
       exmem_rd_addr_q    <= 5'd0;
+      exmem_pc_q         <= 32'd0;
+      exmem_exc_valid_q  <= 1'b0;
+      exmem_exc_cause_q  <= 32'd0;
+    end else if (trap_taken_mem) begin
+      // Drain EX/MEM cleanly after a MEM exception is taken
+      exmem_valid_q      <= 1'b0;
+      exmem_ctrl_q       <= '0;
+      exmem_alu_result_q <= 32'd0;
+      exmem_store_data_q <= 32'd0;
+      exmem_pc4_q        <= 32'd0;
+      exmem_rd_addr_q    <= 5'd0;
+      exmem_pc_q         <= 32'd0;
+      exmem_exc_valid_q  <= 1'b0;
+      exmem_exc_cause_q  <= 32'd0;
     end else begin
       exmem_valid_q      <= idex_valid_q;
       exmem_ctrl_q       <= idex_ctrl_q;
@@ -155,15 +286,36 @@ module core_top import rv32i_pkg::*; (
       exmem_store_data_q <= ex_store_data;
       exmem_pc4_q        <= idex_pc_q + 32'd4;
       exmem_rd_addr_q    <= idex_rd_addr_q;
+      exmem_pc_q         <= idex_pc_q;
+      exmem_exc_valid_q  <= ex_exc_valid;
+      exmem_exc_cause_q  <= ex_exc_cause;
     end
   end
 
-  // ================= MEM =================
+  // ================= MEM & Precise Exception Commit =================
+  // Step 6: Commit synchronous exceptions at MEM so:
+  //   - Older instructions in MEM/WB finish writeback normally
+  //   - Trapping instruction is prevented from writing dmem or regfile
+  //   - Younger instructions in IF/ID and ID/EX are flushed
+  assign trap_taken_mem = exmem_valid_q && exmem_exc_valid_q;
+
+  logic [31:0] epc_q, cause_q;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      epc_q   <= 32'd0;
+      cause_q <= 32'd0;
+    end else if (trap_taken_mem) begin
+      epc_q   <= exmem_pc_q;
+      cause_q <= exmem_exc_cause_q;
+    end
+  end
+
   logic [31:0] mem_rdata;
 
   mem_stage mem_stage_inst (
       .clk       (clk),
-      .valid     (exmem_valid_q),
+      .valid     (exmem_valid_q && !trap_taken_mem),
       .ctrl      (exmem_ctrl_q),
       .alu_result(exmem_alu_result_q),
       .store_data(exmem_store_data_q),
@@ -179,6 +331,16 @@ module core_top import rv32i_pkg::*; (
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
+      memwb_valid_q       <= 1'b0;
+      memwb_ctrl_q        <= '0;
+      memwb_alu_result_q  <= 32'd0;
+      memwb_mem_rdata_q   <= 32'd0;
+      memwb_pc4_q         <= 32'd0;
+      memwb_rd_addr_q     <= 5'd0;
+      memwb_store_addr_q  <= 32'd0;
+      memwb_store_data_q  <= 32'd0;
+    end else if (trap_taken_mem) begin
+      // Squash trapping instruction before WB so it never modifies regfile or logs retirement
       memwb_valid_q       <= 1'b0;
       memwb_ctrl_q        <= '0;
       memwb_alu_result_q  <= 32'd0;
@@ -221,7 +383,7 @@ module core_top import rv32i_pkg::*; (
       .idex_rd_addr   (idex_rd_addr_q),
       .idex_mem_read  (idex_valid_q && idex_ctrl_q.mem_read),
       .exmem_rd_addr  (exmem_rd_addr_q),
-      .exmem_reg_write(exmem_valid_q && exmem_ctrl_q.reg_write),
+      .exmem_reg_write(exmem_valid_q && !trap_taken_mem && exmem_ctrl_q.reg_write),
       .memwb_rd_addr  (memwb_rd_addr_q),
       .memwb_reg_write(memwb_valid_q && memwb_ctrl_q.reg_write),
       .fwd_a_sel      (fwd_a_sel),
@@ -230,5 +392,37 @@ module core_top import rv32i_pkg::*; (
       .stall_id       (stall_id),
       .bubble_ex      (bubble_ex)
   );
+
+  // ================= Phase 2 Performance Counters =================
+  // Step 7: Track cycle count, retired instructions, stall/flush
+  //   bubbles (cycles after first retirement where WB is idle),
+  //   conditional branches, and branch mispredictions.
+  logic        first_retire_q;
+  logic [31:0] perf_cycles_q, perf_retired_q, perf_stall_flush_q;
+  logic [31:0] perf_branches_q, perf_branch_mispredicts_q;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      first_retire_q            <= 1'b0;
+      perf_cycles_q             <= 32'd0;
+      perf_retired_q            <= 32'd0;
+      perf_stall_flush_q        <= 32'd0;
+      perf_branches_q           <= 32'd0;
+      perf_branch_mispredicts_q <= 32'd0;
+    end else begin
+      perf_cycles_q <= perf_cycles_q + 32'd1;
+      if (memwb_valid_q) begin
+        first_retire_q <= 1'b1;
+        perf_retired_q <= perf_retired_q + 32'd1;
+      end else if (first_retire_q) begin
+        perf_stall_flush_q <= perf_stall_flush_q + 32'd1;
+      end
+      if (idex_valid_q && bp_track_cond_ex && !ex_exc_valid && !trap_taken_mem) begin
+        perf_branches_q <= perf_branches_q + 32'd1;
+        if (mispredict_ex)
+          perf_branch_mispredicts_q <= perf_branch_mispredicts_q + 32'd1;
+      end
+    end
+  end
 
 endmodule : core_top

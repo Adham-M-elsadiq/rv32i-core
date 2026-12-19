@@ -1,7 +1,9 @@
 {
   "workbench.editorAssociations": {
-    "*.vcd": "wavetrace.vcd"
+    "*.vcd": "vaporview.waveformViewer"
   },
+  "vaporview.promptLoadSettings": "Always",
+  "vaporview.defaultAutoReload": true,
   "files.associations": {
     "*.sv": "systemverilog",
     "*.svh": "systemverilog"
