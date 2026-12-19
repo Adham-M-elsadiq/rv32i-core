@@ -13,17 +13,22 @@ module core_top import rv32i_pkg::*; (
   // ================= IF =================
   logic [31:0] if_pc, if_instr;
   logic        stall_if, stall_id, bubble_ex;
+  logic        icache_stall, dcache_stall, mem_stall;
   logic        jump_taken_ex;
   logic [31:0] jump_target_ex;
+
+  assign mem_stall = icache_stall || dcache_stall;
 
   if_stage if_stage_inst (
       .clk           (clk),
       .rst_n         (rst_n),
-      .stall         (stall_if),
-      .pc_sel_jump   (jump_taken_ex),
+      .stall         (mem_stall || stall_if),
+      .ext_stall     (dcache_stall || stall_if),
+      .pc_sel_jump   (jump_taken_ex && !mem_stall),
       .pc_jump_target(jump_target_ex),
       .pc_out        (if_pc),
-      .instr_out     (if_instr)
+      .instr_out     (if_instr),
+      .imem_stall    (icache_stall)
   );
 
   // ============== IF/ID register ==============
@@ -35,6 +40,8 @@ module core_top import rv32i_pkg::*; (
       ifid_valid_q <= 1'b0;
       ifid_pc_q    <= 32'd0;
       ifid_instr_q <= 32'h0000_0013; // NOP
+    end else if (mem_stall) begin
+      // Phase 3 priority: freeze pipeline across memory-hierarchy stalls
     end else if (jump_taken_ex) begin
       ifid_valid_q <= 1'b0;
       ifid_pc_q    <= 32'd0;
@@ -87,6 +94,12 @@ module core_top import rv32i_pkg::*; (
       idex_rs1_addr_q <= 5'd0;
       idex_rs2_addr_q <= 5'd0;
       idex_rd_addr_q  <= 5'd0;
+    end else if (mem_stall) begin
+      // Hold ID/EX during mem_stall; refresh latched operands if MEM/WB retires
+      if (wb_rd_we && (wb_rd_addr != 5'd0)) begin
+        if (idex_rs1_addr_q == wb_rd_addr) idex_rs1_q <= wb_rd_data;
+        if (idex_rs2_addr_q == wb_rd_addr) idex_rs2_q <= wb_rd_data;
+      end
     end else if (jump_taken_ex || bubble_ex) begin
       idex_valid_q    <= 1'b0;
       idex_ctrl_q     <= '0;
@@ -148,7 +161,7 @@ module core_top import rv32i_pkg::*; (
       exmem_store_data_q <= 32'd0;
       exmem_pc4_q        <= 32'd0;
       exmem_rd_addr_q    <= 5'd0;
-    end else begin
+    end else if (!mem_stall) begin
       exmem_valid_q      <= idex_valid_q;
       exmem_ctrl_q       <= idex_ctrl_q;
       exmem_alu_result_q <= ex_alu_result;
@@ -163,11 +176,14 @@ module core_top import rv32i_pkg::*; (
 
   mem_stage mem_stage_inst (
       .clk       (clk),
+      .rst_n     (rst_n),
       .valid     (exmem_valid_q),
       .ctrl      (exmem_ctrl_q),
       .alu_result(exmem_alu_result_q),
       .store_data(exmem_store_data_q),
-      .mem_rdata (mem_rdata)
+      .ext_stall (icache_stall),
+      .mem_rdata (mem_rdata),
+      .dmem_stall(dcache_stall)
   );
 
   // ============== MEM/WB register ==============
@@ -179,6 +195,16 @@ module core_top import rv32i_pkg::*; (
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
+      memwb_valid_q       <= 1'b0;
+      memwb_ctrl_q        <= '0;
+      memwb_alu_result_q  <= 32'd0;
+      memwb_mem_rdata_q   <= 32'd0;
+      memwb_pc4_q         <= 32'd0;
+      memwb_rd_addr_q     <= 5'd0;
+      memwb_store_addr_q  <= 32'd0;
+      memwb_store_data_q  <= 32'd0;
+    end else if (mem_stall) begin
+      // Inject bubble into MEM/WB so retiring instruction does not double-retire
       memwb_valid_q       <= 1'b0;
       memwb_ctrl_q        <= '0;
       memwb_alu_result_q  <= 32'd0;
@@ -230,5 +256,21 @@ module core_top import rv32i_pkg::*; (
       .stall_id       (stall_id),
       .bubble_ex      (bubble_ex)
   );
+
+  // ================= Phase 3 CPI Counters =================
+  logic [31:0] cycle_count_q;
+  logic [31:0] retire_count_q;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      cycle_count_q  <= 32'd0;
+      retire_count_q <= 32'd0;
+    end else begin
+      cycle_count_q <= cycle_count_q + 32'd1;
+      if (memwb_valid_q) begin
+        retire_count_q <= retire_count_q + 32'd1;
+      end
+    end
+  end
 
 endmodule : core_top
