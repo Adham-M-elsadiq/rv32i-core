@@ -1,0 +1,509 @@
+{
+  "extensionVersion": "1.6.1",
+  "fileName": "dump.vcd",
+  "displayTimeUnit": "ns",
+  "markerTime": 15000,
+  "autoReload": true,
+  "displayedSignals": [
+    {
+      "dataType": "signal-group",
+      "groupName": "Timing",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "clk",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 1
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "rst_n",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 1
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "Pipeline_Stalls",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "if_pc",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 2
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "icache_stall",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 2
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "dcache_stall",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 4
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "mem_stall",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 7
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "cycle_count_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "retire_count_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "D_Cache_FSM",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "state_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dcache_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 4
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "req_valid",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dcache_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 4
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "req_we",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dcache_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 4
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "req_addr",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dcache_inst"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 4
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "resp_ready",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dcache_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 4
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "mem_req_valid",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dcache_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 4
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "mem_req_we",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dcache_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 4
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "mem_req_addr",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dcache_inst"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 4
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "hit_count_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dcache_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "miss_count_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dcache_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 7
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "D_TLB_and_PTW",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "lookup_valid",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dtlb_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 3
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "vaddr",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dtlb_inst"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 3
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "req_vpn",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dtlb_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 3
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "tlb_hit",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dtlb_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 3
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "state_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dtlb_ptw_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 3
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "refill_en",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dtlb_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 3
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "refill_vpn",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dtlb_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 3
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "paddr",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dtlb_inst"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 3
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "hit_count_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dtlb_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "miss_count_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "mem_stage_inst",
+            "dtlb_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 7
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "I_Cache_and_iTLB",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "state_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "if_stage_inst",
+            "icache_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 2
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "req_addr",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "if_stage_inst",
+            "icache_inst"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 2
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "resp_ready",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "if_stage_inst",
+            "icache_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 2
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "hit_count_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "if_stage_inst",
+            "icache_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "miss_count_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "if_stage_inst",
+            "icache_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 7
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "tlb_hit",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "if_stage_inst",
+            "itlb_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 6
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "refill_en",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "if_stage_inst",
+            "itlb_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 6
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "hit_count_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "if_stage_inst",
+            "itlb_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "miss_count_q",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "if_stage_inst",
+            "itlb_inst"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 7
+        }
+      ]
+    }
+  ]
+}
