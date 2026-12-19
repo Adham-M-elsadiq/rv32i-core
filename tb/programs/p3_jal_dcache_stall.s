@@ -30,7 +30,7 @@ target_a:
     nop
     nop
     nop
-    addi x7, x7, 24         # x7 -> target_b (6 instructions after auipc)
+    addi x7, x7, 48         # x7 -> target_b (12 instructions after auipc)
     nop
     nop
     nop
