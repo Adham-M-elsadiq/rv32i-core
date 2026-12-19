@@ -1,0 +1,52 @@
+{
+  "extensionVersion": "1.6.1",
+  "displayTimeUnit": "ns",
+  "autoReload": true,
+  "displayedSignals": [
+    {
+      "dataType": "signal-group",
+      "groupName": "Pipeline Stages",
+      "collapseState": 2,
+      "children": [
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "clk", "nameType": "custom", "customName": "Clock", "numberFormat": "binary", "colorIndex": 0 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "rst_n", "nameType": "custom", "customName": "Reset (active-low)", "numberFormat": "binary", "colorIndex": 0 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "if_pc", "nameType": "custom", "customName": "Fetch PC (IF)", "numberFormat": "hexadecimal", "colorIndex": 1 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "ifid_pc_q", "nameType": "custom", "customName": "Decode PC (IF/ID)", "numberFormat": "hexadecimal", "colorIndex": 2 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "idex_pc_q", "nameType": "custom", "customName": "Execute PC (ID/EX)", "numberFormat": "hexadecimal", "colorIndex": 3 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "exmem_pc_q", "nameType": "custom", "customName": "Memory PC (EX/MEM)", "numberFormat": "hexadecimal", "colorIndex": 4 }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "Branch Predictor (BHT+BTB)",
+      "collapseState": 2,
+      "children": [
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut", "branch_predictor_inst"], "name": "btb_hit", "nameType": "custom", "customName": "BTB Hit (IF)", "numberFormat": "binary", "colorIndex": 5 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut", "branch_predictor_inst"], "name": "fetch_bht_state", "nameType": "custom", "customName": "IF BHT Counter (2-bit)", "numberFormat": "binary", "colorIndex": 5 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "pred_taken_if", "nameType": "custom", "customName": "IF Predicted Taken", "numberFormat": "binary", "colorIndex": 5 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "pred_target_if", "nameType": "custom", "customName": "IF Predicted Target PC", "numberFormat": "hexadecimal", "colorIndex": 5 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "branch_taken_ex", "nameType": "custom", "customName": "EX Branch Actually Taken", "numberFormat": "binary", "colorIndex": 6 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "redirect_ex", "nameType": "custom", "customName": "EX Mispredict / Jump Flush", "numberFormat": "binary", "colorIndex": 7 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "redirect_target_ex", "nameType": "custom", "customName": "EX Redirect Target PC", "numberFormat": "hexadecimal", "colorIndex": 7 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "bp_update_en", "nameType": "custom", "customName": "BTB/BHT Update Enable", "numberFormat": "binary", "colorIndex": 2 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut", "branch_predictor_inst"], "name": "update_bht_cur", "nameType": "custom", "customName": "EX BHT Counter Before", "numberFormat": "binary", "colorIndex": 2 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut", "branch_predictor_inst"], "name": "update_bht_next", "nameType": "custom", "customName": "EX BHT Counter Next", "numberFormat": "binary", "colorIndex": 2 }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "Writeback & CPI Counters",
+      "collapseState": 2,
+      "children": [
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "wb_rd_we", "nameType": "custom", "customName": "WB RegWrite Enable", "numberFormat": "binary", "colorIndex": 3 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "wb_rd_addr", "nameType": "custom", "customName": "WB Dest Register (rd)", "numberFormat": "decimal", "colorIndex": 3 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "wb_rd_data", "nameType": "custom", "customName": "WB Write Data", "numberFormat": "hexadecimal", "colorIndex": 3 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "perf_cycles_q", "nameType": "custom", "customName": "Total Cycles", "numberFormat": "decimal", "colorIndex": 4 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "perf_retired_q", "nameType": "custom", "customName": "Retired Instructions", "numberFormat": "decimal", "colorIndex": 4 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "perf_stall_flush_q", "nameType": "custom", "customName": "Stall / Flush Cycles", "numberFormat": "decimal", "colorIndex": 7 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "perf_branches_q", "nameType": "custom", "customName": "Conditional Branches", "numberFormat": "decimal", "colorIndex": 5 },
+        { "dataType": "netlist-variable", "scopePath": ["TOP", "tb_core", "dut"], "name": "perf_branch_mispredicts_q", "nameType": "custom", "customName": "Branch Mispredictions", "numberFormat": "decimal", "colorIndex": 7 }
+      ]
+    }
+  ]
+}
