@@ -1,0 +1,377 @@
+{
+  "extensionVersion": "1.6.1",
+  "fileName": "dump.vcd",
+  "displayTimeUnit": "ns",
+  "markerTime": 15000,
+  "autoReload": true,
+  "displayedSignals": [
+    {
+      "dataType": "signal-group",
+      "groupName": "Timing",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "clk",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 1
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "rst_n",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 1
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "Pipeline_PCs",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "if_pc",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 2
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "ifid_valid_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 2
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "ifid_pc_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 2
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "idex_valid_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 3
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "idex_pc_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 3
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "exmem_valid_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 4
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "exmem_pc_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 4
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "Branch_Predictor_BHT_BTB",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "btb_hit",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "branch_predictor_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 6
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "fetch_bht_state",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "branch_predictor_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 6
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "pred_taken_if",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 6
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "pred_target_if",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 6
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "branch_taken_ex",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 6
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "redirect_ex",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 7
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "redirect_target_ex",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 7
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "bp_update_en",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 6
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "update_bht_next",
+          "scopePath": [
+            "tb_core",
+            "dut",
+            "branch_predictor_inst"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 6
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "Precise_Exceptions",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "ex_exc_valid",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 7
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "trap_taken_mem",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 7
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "epc_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 7
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "cause_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 7
+        }
+      ]
+    },
+    {
+      "dataType": "signal-group",
+      "groupName": "WB_and_CPI_Counters",
+      "collapseState": 2,
+      "children": [
+        {
+          "dataType": "netlist-variable",
+          "name": "wb_rd_we",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "binary",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "wb_rd_addr",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "wb_rd_data",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "hexadecimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "perf_cycles_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "perf_retired_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "perf_stall_flush_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "perf_branches_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 5
+        },
+        {
+          "dataType": "netlist-variable",
+          "name": "perf_branch_mispredicts_q",
+          "scopePath": [
+            "tb_core",
+            "dut"
+          ],
+          "numberFormat": "decimal",
+          "nameType": "signalName",
+          "colorIndex": 7
+        }
+      ]
+    }
+  ]
+}
