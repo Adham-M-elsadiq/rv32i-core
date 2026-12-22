@@ -34,7 +34,6 @@ I am starting Phase [X] of eecg341-rv32i-core. Read rv32i\_pkg.sv, core\_top.sv,
 3. Any subtle edge cases (such as x0, back-to-back dependencies, or reset behavior) I should account for when writing the RTL myself.
 \end{promptblock}
 
-\newpage
 \subsection*{Prompt 4: RTL Code Review \& Edge-Case Test Generator}
 {\footnotesize\textcolor{muted}{\textit{Run after writing an initial RTL draft to catch logic bugs or Verilator \code{-Wall} lint warnings without blind rewrites, and to generate targeted \code{.s} stress tests.}}}
 \begin{promptblock}
@@ -44,6 +43,7 @@ Review my uncommitted changes (`git diff`) in rtl/ for Phase [X]:\\
 3. Run `make test PROGRAM=...` on each new test file to verify against sw/golden\_model.py with zero warnings, and report the exact PASS/FAIL results and cycle/CPI stats.
 \end{promptblock}
 
+\needspace{18\baselineskip}
 \subsection*{Prompt 5: Live Report \& AI Usage Log Updater (Run After Every Task)}
 {\footnotesize\textcolor{muted}{\textit{Run at the end of every coding or testing session to update phase documentation and record the required AI Usage log inside \code{docs/sections/phase[X]\_notes.md}.}}}
 \begin{promptblock}
@@ -67,3 +67,18 @@ All phases (Phase 0 through Phase 3) are now merged into `main`. Help me prepare
 2. Run a full regression across every `.s` test in `tb/programs/` using `make test PROGRAM=...` and confirm every single test prints PASS with zero Verilator warnings.\\
 3. Verify that all custom `.s` files, `.hex` files, `rtl/`, `sw/`, and `Makefile` are present and clean, and list any missing waveform screenshots or cover-page fields we still need to fill in before exporting the PDF and running `make clean` to create `Group\_rv32i.zip`.
 \end{promptblock}
+
+\subsection*{Quick Verification \& Reproducibility Command Reference}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{} l Y @{}}
+  \toprule
+  \textbf{Command} & \textbf{Purpose \& Verified Expected Result} \\
+  \midrule
+  \code{make test PROGRAM=tb/programs/phase0\_basic.s} & Compiles RTL with Verilator~5.032 (\code{-Wall}, 0 warnings), simulates, and diffs against \code{sw/golden\_model.py} (\pass). \\
+  \code{make test PROGRAM=tb/programs/p2\_exception\_demo.s TRAP\_VECTOR=0x100} & Verifies precise MEM-stage synchronous trap commit, flush, and handler redirect (\pass). \\
+  \code{make verify\_all} & Runs Bonus assertion + functional coverage suite, merges \code{cov\_out/*.dat} via \code{verilator\_coverage}, and regenerates \code{docs/verification\_report.md} (\textbf{16/16} assertions, \textbf{12/12} coverage). \\
+  \code{make clean} & Removes all generated build, waveform, trace, and coverage artifacts (\code{obj\_dir/}, \code{cov\_out/}, \code{*.vcd}, \code{*.txt}, \code{*.dat}, \code{*.csv}). \\
+  \bottomrule
+\end{tabularx}

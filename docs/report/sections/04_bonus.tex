@@ -4,7 +4,7 @@
 
 To complement black-box golden-model trace diffing with cycle-accurate white-box checking, we added \textbf{16 Verilator-compatible clocked immediate assertions (\code{assert})} spanning Phases~0--3 across \code{rtl/core\_top.sv} (\code{A1}--\code{A3}, \code{B1}--\code{B3}, \code{C1}--\code{C6}), \code{rtl/cache.sv} (\code{D1}--\code{D3}), and \code{rtl/tlb.sv} (\code{D4}), compiled cleanly with Verilator~5.032 \code{{-}{-}assert -Wall} (\textbf{0 warnings}). Every assertion tracks \textbf{Evaluations}, \textbf{Triggered} counts (proving non-vacuous activation), and \textbf{Failures}, exported at simulation end via a \code{`ifdef COVERAGE} \code{final} block in \code{tb/tb\_core.sv} (\code{cov\_out/assertion\_stats.csv}) and summarized automatically by \code{sw/gen\_report.py} into \code{docs/verification\_report.md}.
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \scriptsize
   \setlength{\tabcolsep}{3.5pt}
@@ -42,7 +42,7 @@ To complement black-box golden-model trace diffing with cycle-accurate white-box
 
 We instrumented \code{rtl/core\_top.sv} (7 \code{cover} points), \code{rtl/cache.sv} (3 \code{cover} points), and \code{rtl/tlb.sv} (2 \code{cover} points) with \textbf{12 Verilator \code{cover} statements} compiled under \code{{-}{-}coverage -DCOVERAGE}. In \code{Makefile}, dedicated verification targets (\code{verify\_p0}, \code{verify\_p1}, \code{verify\_p2}, \code{verify\_p3}, and \code{verify\_all}) execute representative workloads across Phases~1--3 (\code{sample\_hazards.s}, \code{p1\_fwd\_priority.s}, \code{p2\_branch\_demo.s}, \code{p2\_branch\_all6\_shadow.s}, \code{p2\_exception\_demo.s} with \code{TRAP\_VECTOR=0x100}, and \code{p3\_cache\_eviction.s}), dump per-run databases via \code{VerilatedCov::write("cov\_out/coverage.dat")}, merge them with \code{verilator\_coverage {-}{-}write}, and generate \code{docs/verification\_report.md} via \code{sw/gen\_report.py}.
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \scriptsize
   \setlength{\tabcolsep}{4pt}

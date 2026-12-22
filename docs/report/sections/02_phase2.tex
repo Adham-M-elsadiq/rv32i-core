@@ -21,7 +21,7 @@
   \item \textbf{0-Cycle IF Redirect \& EX Recovery:} On a BTB hit with \code{bht[1] == 1}, \code{IF} redirects to \code{pred\_target\_if} with 0-cycle penalty when not stalled. In \code{EX}, \code{mispredict\_ex} compares predicted direction and target against resolved outcomes; on mismatch, \code{redirect\_ex} flushes \code{IF/ID} + \code{ID/EX} (2-cycle penalty) and redirects to \code{actual\_target\_ex} or \code{idex\_pc\_q + 4}. \code{bp\_update\_en} is gated by \code{!mem\_stall \&\& !ex\_exc\_valid \&\& !trap\_taken\_mem} so stalls and traps never double-train or pollute the predictor.
 \end{itemize}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[
     node distance=1.85cm,
@@ -52,7 +52,7 @@
 
 All 7 Phase~2 tests compiled with Verilator~5.032 (\code{-Wall}, 0 warnings) and passed \textbf{7 / 7} against \code{sw/golden\_model.py} (trap tests run with \code{{-}{-}trap-vector 0x100}; Table~\ref{tab:p2_tests}). Table~\ref{tab:p2_cpi} quantifies the static vs.\ dynamic branch prediction speedup.
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \scriptsize
   \setlength{\tabcolsep}{3.5pt}
@@ -74,7 +74,7 @@ All 7 Phase~2 tests compiled with Verilator~5.032 (\code{-Wall}, 0 warnings) and
   \label{tab:p2_tests}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \footnotesize
   \setlength{\tabcolsep}{4pt}

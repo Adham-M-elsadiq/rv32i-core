@@ -5,7 +5,7 @@
 \subsubsection{Baseline 5-Stage RV32I Pipeline Architecture (\code{rtl/core\_top.sv})}
 The starter processor is a 32-bit in-order scalar \textbf{RV32I} core partitioned into five stages separated by four clocked pipeline registers (\code{ifid\_*\_q}, \code{idex\_*\_q}, \code{exmem\_*\_q}, \code{memwb\_*\_q}). On active-low reset (\code{rst\_n == 0}), \code{PC} resets to \code{0x0000\_0000}, \code{ifid\_instr\_q} resets to \code{32'h0000\_0013} (\code{NOP}), and all valid bits and \code{ctrl\_t} control structs clear to \code{'0} (inert bubbles):
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
   \begin{tikzpicture}[
     node distance=0.42cm,
@@ -49,7 +49,7 @@ The starter processor is a 32-bit in-order scalar \textbf{RV32I} core partitione
 \subsubsection{Hazard-Free Smoke Test Breakdown}
 \code{tb/programs/phase0\_basic.s} is a \textbf{31-instruction} hazard-free RV32I program covering ALU operations, \code{lui}, \code{sw}, \code{lw}, and \code{ebreak} with zero branches, zero exceptions, and at least three independent instructions or \code{nop}s separating every dependent producer-consumer pair (Table~\ref{tab:p0_prog}).
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \footnotesize
   \renewcommand{\arraystretch}{1.18}
