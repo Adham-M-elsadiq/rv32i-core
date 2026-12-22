@@ -1,0 +1,113 @@
+\section{Phase 2: Exceptions \& Branch Prediction}
+
+\subsection{Design Summary}
+
+\subsubsection{Conditional Branches (\code{rtl/id\_stage.sv}, \code{rtl/ex\_stage.sv})}
+\begin{itemize}
+  \item \code{id\_stage.sv} decodes opcode \code{7'b1100011} into \code{ctrl.is\_branch}, \code{ctrl.branch\_funct3}, and sign-extended B-type immediate \code{imm\_b}, flagging reserved \code{funct3} encodings (\code{3'b010}, \code{3'b011}) as \code{ctrl.illegal = 1}.
+  \item \code{ex\_stage.sv} evaluates all six RV32I branch conditions (\code{BEQ}, \code{BNE}, \code{BLT}, \code{BGE}, \code{BLTU}, \code{BGEU}) on forwarded operands (\code{rs1\_fwd}, \code{rs2\_fwd}) and computes \code{branch\_target = pc + imm\_b}.
+\end{itemize}
+
+\subsubsection{Precise Synchronous Exceptions (\code{rtl/id\_stage.sv}, \code{rtl/ex\_stage.sv}, \code{rtl/core\_top.sv})}
+\begin{itemize}
+  \item \textbf{Fault Detection:} \code{id\_stage} detects illegal instructions (\code{cause = 2}) and \code{ECALL} (\code{cause = 11}); \code{ex\_stage} detects misaligned halfword/word loads (\code{cause = 4}), misaligned stores (\code{cause = 6}), and misaligned taken branch/jump targets (\code{cause = 0}, \code{target[1:0] != 2'b00}).
+  \item \textbf{MEM-Stage Precise Commit:} Faults propagate into \code{EX/MEM} and commit strictly in \code{MEM} (\code{trap\_taken\_mem = exmem\_valid\_q \&\& exmem\_exc\_valid\_q}), guaranteeing that older instructions in \code{MEM/WB} retire normally while wrong-path faults inside taken branch shadows are flushed before ever reaching \code{MEM}.
+  \item \textbf{Side-Effect Suppression \& Redirect:} When \code{trap\_taken\_mem} commits (\code{!mem\_stall}), \code{epc\_q} and \code{cause\_q} latch the faulting PC and cause; \code{mem\_stage}, \code{MEM/WB}, \code{exmem\_reg\_write}, and \code{bp\_update\_en} are gated off so the faulting instruction performs zero architectural writes and never forwards; younger \code{IF/ID}, \code{ID/EX}, and \code{EX/MEM} slots are squashed; and \code{IF} redirects immediately to \code{TRAP\_VECTOR = 32'h0000\_0100}.
+\end{itemize}
+
+\subsubsection{Dynamic 2-Bit Saturating BHT + Tagged BTB (\code{rtl/branch\_predictor.sv})}
+\begin{itemize}
+  \item \textbf{Organization:} 64-entry direct-mapped tagged BTB indexed by \code{PC[7:2]} with 24-bit tags (\code{PC[31:8]}), valid bits, 32-bit targets, and 2-bit saturating BHT counters initialized to \code{2'b01} (Weakly Not-Taken; Figure~\ref{fig:p2_fsm}).
+  \item \textbf{0-Cycle IF Redirect \& EX Recovery:} On a BTB hit with \code{bht[1] == 1}, \code{IF} redirects to \code{pred\_target\_if} with 0-cycle penalty when not stalled. In \code{EX}, \code{mispredict\_ex} compares predicted direction and target against resolved outcomes; on mismatch, \code{redirect\_ex} flushes \code{IF/ID} + \code{ID/EX} (2-cycle penalty) and redirects to \code{actual\_target\_ex} or \code{idex\_pc\_q + 4}. \code{bp\_update\_en} is gated by \code{!mem\_stall \&\& !ex\_exc\_valid \&\& !trap\_taken\_mem} so stalls and traps never double-train or pollute the predictor.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    node distance=1.85cm,
+    st/.style={circle, draw=navy, fill=white, line width=0.65pt, minimum size=1.32cm, align=center, font=\scriptsize\bfseries, text=navy},
+    arr/.style={-{Stealth[length=2mm]}, line width=0.6pt}
+  ]
+    \node[st] (s00) {\code{00}\\Strong NT};
+    \node[st, right=of s00, fill=tintbg, line width=1.1pt] (s01) {\code{01}\\Weak NT};
+    \node[st, right=of s01] (s10) {\code{10}\\Weak T};
+    \node[st, right=of s10] (s11) {\code{11}\\Strong T};
+
+    \draw[arr, navy] (s00) to[bend left=22] node[above, font=\scriptsize] {Taken} (s01);
+    \draw[arr, navy] (s01) to[bend left=22] node[above, font=\scriptsize] {Taken} (s10);
+    \draw[arr, navy] (s10) to[bend left=22] node[above, font=\scriptsize] {Taken} (s11);
+    \draw[arr, muted, dashed] (s11) to[bend left=22] node[below, font=\scriptsize] {Not Taken} (s10);
+    \draw[arr, muted, dashed] (s10) to[bend left=22] node[below, font=\scriptsize] {Not Taken} (s01);
+    \draw[arr, muted, dashed] (s01) to[bend left=22] node[below, font=\scriptsize] {Not Taken} (s00);
+
+    \draw[arr, muted, dashed] (s00) edge[loop left] node[left, font=\scriptsize] {NT} (s00);
+    \draw[arr, navy] (s11) edge[loop right] node[right, font=\scriptsize] {T} (s11);
+    \node[below=0.52cm of s01, font=\scriptsize\itshape, text=muted] {Reset state};
+  \end{tikzpicture}
+  \caption{2-bit saturating BHT finite-state machine in \code{rtl/branch\_predictor.sv} (solid: Taken; dashed: Not Taken).}
+  \label{fig:p2_fsm}
+\end{figure}
+
+\subsection{Verification Testbenches, Test Cases \& CPI Comparison}
+
+All 7 Phase~2 tests compiled with Verilator~5.032 (\code{-Wall}, 0 warnings) and passed \textbf{7 / 7} against \code{sw/golden\_model.py} (trap tests run with \code{{-}{-}trap-vector 0x100}; Table~\ref{tab:p2_tests}). Table~\ref{tab:p2_cpi} quantifies the static vs.\ dynamic branch prediction speedup.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{} l Y c c c @{}}
+    \toprule
+    \textbf{Test File (\code{tb/programs/})} & \textbf{Target Scenario (Branch / Exception / Shadow)} & \textbf{Cyc / Ret (CPI)} & \textbf{EPC / Cause} & \textbf{Status} \\
+    \midrule
+    \code{phase0\_basic.s} & Phase~0 baseline regression (no branches/traps) & 35 / 31 (1.129) & \code{0x0000} / 0 & \pass \\
+    \code{p2\_branch\_demo.s} & Forward \code{if-else} (\code{bge} + \code{j}) \& 3-iter loop & 45 / 35 (1.286) & \code{0x0000} / 0 & \pass \\
+    \code{p2\_benchmark\_loop.s} & $4\times 5$ nested loop (\code{sum = 20}) with backward \code{blt} & 133 / 115 (1.157) & \code{0x0000} / 0 & \pass \\
+    \code{p2\_branch\_all6\_shadow.s} & All 6 branches + illegal/misaligned ops in taken shadows & 48 / 32 (1.500) & \code{0x0000} / 0 & \pass \\
+    \code{p2\_exception\_demo.s} & Precise \code{ECALL}: \code{before=42} commits, \code{99} flushed & 28 / 20 (1.400) & \code{0x003C} / 11 & \pass \\
+    \code{p2\_exc\_illegal.s} & Precise illegal instruction (\code{.word 0xFFFFFFFF}) & 18 / 10 (1.800) & \code{0x0014} / 2 & \pass \\
+    \code{p2\_exc\_misaligned.s} & Precise misaligned store (\code{sw x2, 2(x4)}) & 18 / 10 (1.800) & \code{0x0014} / 6 & \pass \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Phase~2 branch, branch-shadow, and precise exception verification results (isolated Phase~2 ideal-memory baseline; all tests also pass on the final integrated core).}
+  \label{tab:p2_tests}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{} l Y c c c c c @{}}
+    \toprule
+    \textbf{Benchmark} & \textbf{Predictor Type} & \textbf{Cycles} & \textbf{Retired} & \textbf{Stall/Flush} & \textbf{CPI} & \textbf{Mispred.\ Rate} \\
+    \midrule
+    \code{p2\_branch\_demo.s} & Static Not-Taken (Baseline) & 49 & 35 & 10 & 1.400 & 20.00\% (1/5) \\
+    \code{p2\_branch\_demo.s} & Dynamic 2-Bit BHT + BTB & 45 & 35 & 6 & \textbf{1.286} & 20.00\% (1/5) \\
+    \midrule
+    \code{p2\_exception\_demo.s} & Static Not-Taken (Baseline) & 28 & 20 & 4 & 1.400 & 0.00\% (0/1) \\
+    \code{p2\_exception\_demo.s} & Dynamic 2-Bit BHT + BTB & 28 & 20 & 4 & \textbf{1.400} & 0.00\% (0/1) \\
+    \midrule
+    \code{p2\_benchmark\_loop.s} & Static Not-Taken (Baseline) & 157 & 115 & 38 & 1.365 & 79.17\% (19/24) \\
+    \code{p2\_benchmark\_loop.s} & Dynamic 2-Bit BHT + BTB & 133 & 115 & 14 & \textbf{1.157} & \textbf{29.17\% (7/24)} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Static (always not-taken) vs.\ dynamic (2-bit BHT + BTB) branch prediction comparison. On \code{p2\_benchmark\_loop.s}, dynamic prediction cuts mispredictions from 79.17\% to 29.17\%, saving 24 flush cycles and improving CPI by \textbf{15.3\%} (1.365 $\to$ 1.157).}
+  \label{tab:p2_cpi}
+\end{table}
+
+\wavefig{phase2/p2_branch_predictor.png}{Phase~2 branch predictor waveform (\code{p2\_benchmark\_loop.s}, Cycles~10--36): cold BTB miss and 2-cycle flush on \code{blt} at \code{0x002C} (C13, BHT \code{01$\to$10}), three 0-cycle BTB predicted-taken hits at C17/C21/C25 (\code{btb\_hit=1}, \code{pred\_taken\_if=1}, \code{redirect\_ex=0}, BHT saturating to \code{11}), and clean loop-exit recovery at C31 (\code{11$\to$10}, \code{if\_pc$\to$0x0030}).}{fig:p2_bp}
+
+\wavefig{phase2/p2_precise_exception.png}{Phase~2 precise exception waveform (\code{p2\_exception\_demo.s}, Cycles~11--28): \code{ecall} (\code{0x003C}) flags \code{ex\_exc\_valid=1} in EX (C17) and commits \code{trap\_taken\_mem=1} in MEM (C18), latching \code{epc\_q=0x003C} and \code{cause\_q=11} while flushing younger stages, redirecting \code{if\_pc} to \code{0x0100}, and retiring handler marker \code{x6=0x00CA} at C23.}{fig:p2_exc}
+
+\subsection{Explicit AI Usage (Phase 2)}
+\begin{aiblock}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Tool(s) Used:} Google Antigravity (following shared Playbook Prompts~2--5; see Appendix~\ref{app:prompts}).
+  \item \textbf{Prompts / Questions Asked:} Assisted with RV32I branch decode/comparison (\code{id\_stage.sv}, \code{ex\_stage.sv}), the 64-entry tagged BTB + 2-bit BHT (\code{branch\_predictor.sv}), precise MEM-stage trap commit/flush logic (\code{core\_top.sv}), and a Phase~2 verification audit adding all-6-branch/shadow/illegal/misaligned corner cases and waveforms.
+  \item \textbf{AI Output Summary:} Reviewed all Phase~2 RTL (0 Verilator warnings), authored 3 additional directed tests (\code{p2\_branch\_all6\_shadow.s}, \code{p2\_exc\_illegal.s}, \code{p2\_exc\_misaligned.s}), generated Figures~\ref{fig:p2_bp}--\ref{fig:p2_exc}, and documented CPI comparisons in \code{docs/sections/phase2\_notes.md}.
+  \item \textbf{Verification \& Corrections:} Verified 7/7 tests passed against \code{sw/golden\_model.py} (passing \code{{-}{-}trap-vector 0x100} for trap tests), confirmed exact \code{epc\_q} (\code{0x003C}, \code{0x0014}, \code{0x0014}), \code{cause\_q} (\code{11}, \code{2}, \code{6}), and hardware counters (\code{perf\_cycles\_q}, \code{perf\_branches\_q}, \code{perf\_branch\_mispredicts\_q}) in \code{dump.vcd}, and visually validated BHT saturation and branch-shadow fault squashing.
+\end{itemize}
+\end{aiblock}

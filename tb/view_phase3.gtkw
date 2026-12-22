@@ -1,0 +1,100 @@
+[*]
+[*] GTKWave Analyzer — Phase 3 Memory Hierarchy View (Caches, TLBs, PTW)
+[*] Auto-converted from tb/view_phase3.vaporview.json
+[*]
+[dumpfile] "dump.vcd"
+[savefile] "tb/view_phase3.gtkw"
+[timestart] 0
+[size] 1440 900
+[pos] -1 -1
+*-8.000000 15000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[treeopen] tb_core.
+[treeopen] tb_core.dut.
+[sst_width] 240
+[signals_width] 260
+[sst_expanded] 1
+[sst_vpaned_height] 260
+@800200
+-Timing
+@28
+tb_core.dut.clk
+tb_core.dut.rst_n
+@1000200
+-Timing
+@800200
+-Pipeline_Stalls
+@22
+tb_core.dut.if_pc[31:0]
+@28
+tb_core.dut.icache_stall
+tb_core.dut.dcache_stall
+tb_core.dut.mem_stall
+@24
+tb_core.dut.cycle_count_q[31:0]
+tb_core.dut.retire_count_q[31:0]
+@1000200
+-Pipeline_Stalls
+@800200
+-D_Cache_FSM
+@24
+tb_core.dut.mem_stage_inst.dcache_inst.state_q[1:0]
+@28
+tb_core.dut.mem_stage_inst.dcache_inst.req_valid
+tb_core.dut.mem_stage_inst.dcache_inst.req_we
+@22
+tb_core.dut.mem_stage_inst.dcache_inst.req_addr[31:0]
+@28
+tb_core.dut.mem_stage_inst.dcache_inst.resp_ready
+tb_core.dut.mem_stage_inst.dcache_inst.mem_req_valid
+tb_core.dut.mem_stage_inst.dcache_inst.mem_req_we
+@22
+tb_core.dut.mem_stage_inst.dcache_inst.mem_req_addr[31:0]
+@24
+tb_core.dut.mem_stage_inst.dcache_inst.hit_count_q[31:0]
+tb_core.dut.mem_stage_inst.dcache_inst.miss_count_q[31:0]
+@1000200
+-D_Cache_FSM
+@800200
+-D_TLB_and_PTW
+@28
+tb_core.dut.mem_stage_inst.dtlb_inst.lookup_valid
+@22
+tb_core.dut.mem_stage_inst.dtlb_inst.vaddr[31:0]
+@24
+tb_core.dut.mem_stage_inst.dtlb_inst.req_vpn[21:0]
+@28
+tb_core.dut.mem_stage_inst.dtlb_inst.tlb_hit
+@24
+tb_core.dut.mem_stage_inst.dtlb_ptw_inst.state_q[1:0]
+@28
+tb_core.dut.mem_stage_inst.dtlb_inst.refill_en
+@24
+tb_core.dut.mem_stage_inst.dtlb_inst.refill_vpn[21:0]
+@22
+tb_core.dut.mem_stage_inst.dtlb_inst.paddr[31:0]
+@24
+tb_core.dut.mem_stage_inst.dtlb_inst.hit_count_q[31:0]
+tb_core.dut.mem_stage_inst.dtlb_inst.miss_count_q[31:0]
+@1000200
+-D_TLB_and_PTW
+@800200
+-I_Cache_and_iTLB
+@24
+tb_core.dut.if_stage_inst.icache_inst.state_q[1:0]
+@22
+tb_core.dut.if_stage_inst.icache_inst.req_addr[31:0]
+@28
+tb_core.dut.if_stage_inst.icache_inst.resp_ready
+@24
+tb_core.dut.if_stage_inst.icache_inst.hit_count_q[31:0]
+tb_core.dut.if_stage_inst.icache_inst.miss_count_q[31:0]
+@28
+tb_core.dut.if_stage_inst.itlb_inst.tlb_hit
+tb_core.dut.if_stage_inst.itlb_inst.refill_en
+@24
+tb_core.dut.if_stage_inst.itlb_inst.hit_count_q[31:0]
+tb_core.dut.if_stage_inst.itlb_inst.miss_count_q[31:0]
+@1000200
+-I_Cache_and_iTLB
+[pattern_trace] 1
+[pattern_trace] 0

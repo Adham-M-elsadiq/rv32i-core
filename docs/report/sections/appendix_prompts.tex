@@ -1,0 +1,69 @@
+\section{Standardized Team AI Workflow \& Prompt Playbook (Prompts 2--6)}
+\label{app:prompts}
+
+To enforce disciplined, conflict-free, and verification-first AI usage across all six team members and all phases (Phases~0--3 and Bonus), our group standardized on a shared \textbf{Teammate Antigravity Prompt Playbook} anchored to \code{TEAM\_RULES.md}. Rather than delegating whole modules blindly, every teammate executed the following five-step sequence:
+
+\begin{aiblock}
+\footnotesize
+\textbf{Team Order of Operations:} Branch off \code{main} $\rightarrow$ paste \textbf{Prompt~2} (conflict-prevention guardrail) at session start $\rightarrow$ run \textbf{Prompt~3} in read-only \code{plan} mode to map ports, timing, and edge cases $\rightarrow$ draft RTL $\rightarrow$ run \textbf{Prompt~4} for code review \& edge-case \code{.s} test generation $\rightarrow$ capture \code{dump.vcd} waveforms $\rightarrow$ run \textbf{Prompt~5} to update \code{docs/sections/phase[X]\_notes.md} \& AI Usage log $\rightarrow$ run \textbf{Prompt~6} once on \code{main} to merge the final report and audit submission deliverables.
+\end{aiblock}
+
+\subsection*{Prompt 2: Daily Teammate Kickoff (Conflict-Prevention Guardrail)}
+{\footnotesize\textcolor{muted}{\textit{Pasted at the start of every Antigravity session after filling in name, branch, and allowed files so parallel work never causes Git merge conflicts.}}}
+\begin{promptblock}
+Read TEAM\_RULES.md first and strictly obey every rule in it for this entire session.\\[3pt]
+My session details:\\
+- Teammate Name: [YOUR\_NAME]\\
+- Assigned Branch: [e.g., phase1-hazards / phase2-branches / phase3-mem]\\
+- My Allowed Files to Edit: [e.g., rtl/hazard\_unit.sv, core\_top.sv (wiring only), tb/programs/p1\_*.s, docs/sections/phase1\_notes.md]\\[3pt]
+Constraints:\\
+1. Run `git branch {-}{-}show-current` and `git status` first to confirm I am on my assigned branch (not `main`).\\
+2. NEVER edit RTL modules, test files, or note files belonging to another phase.\\
+3. Keep any `core\_top.sv` or `rv32i\_pkg.sv` edits minimal, preserve existing port names, and follow the priority contract (`mem\_stall` > `exception/branch\_flush` > `load\_use\_stall`).\\
+4. Prefix all new assembly tests with my phase tag (`p1\_`, `p2\_`, or `p3\_`).\\
+5. Summarize `git diff {-}{-}stat` at the end of every task so I can review all changes before committing.
+\end{promptblock}
+
+\subsection*{Prompt 3: Phase Discovery (\code{plan} Mode --- Understand Before Coding)}
+{\footnotesize\textcolor{muted}{\textit{Executed in read-only \code{plan} mode (\code{Shift + Tab} in \code{agy}) before writing any RTL so teammates understand every port, timing rule, and edge case first.}}}
+\begin{promptblock}
+Switch to read-only analysis --- DO NOT edit any files.\\
+I am starting Phase [X] of eecg341-rv32i-core. Read rv32i\_pkg.sv, core\_top.sv, and [target\_module.sv], and explain:\\
+1. Every input and output port of [target\_module.sv] and where it connects in core\_top.sv.\\
+2. The exact clock-cycle timing and priority rules I need to handle (including interactions with existing stalls or flushes).\\
+3. Any subtle edge cases (such as x0, back-to-back dependencies, or reset behavior) I should account for when writing the RTL myself.
+\end{promptblock}
+
+\newpage
+\subsection*{Prompt 4: RTL Code Review \& Edge-Case Test Generator}
+{\footnotesize\textcolor{muted}{\textit{Run after writing an initial RTL draft to catch logic bugs or Verilator \code{-Wall} lint warnings without blind rewrites, and to generate targeted \code{.s} stress tests.}}}
+\begin{promptblock}
+Review my uncommitted changes (`git diff`) in rtl/ for Phase [X]:\\
+1. Point out any logic bugs, inferred latches, priority conflicts, or Verilator -Wall lint warnings, and explain WHY each issue happens --- do NOT rewrite the RTL file for me.\\
+2. Create 3 focused RV32I assembly test files inside tb/programs/ prefixed with `p[X]\_` that specifically stress-test the trickiest edge cases of Phase [X], each ending with `ebreak`.\\
+3. Run `make test PROGRAM=...` on each new test file to verify against sw/golden\_model.py with zero warnings, and report the exact PASS/FAIL results and cycle/CPI stats.
+\end{promptblock}
+
+\subsection*{Prompt 5: Live Report \& AI Usage Log Updater (Run After Every Task)}
+{\footnotesize\textcolor{muted}{\textit{Run at the end of every coding or testing session to update phase documentation and record the required AI Usage log inside \code{docs/sections/phase[X]\_notes.md}.}}}
+\begin{promptblock}
+Read docs/report\_template.md (to match its exact section headings and formatting style) and check our recent work (`git diff`, `git log -n 5`, and recent test outputs) for Phase [X].\\[3pt]
+Update ONLY `docs/sections/phase[X]\_notes.md` (do NOT edit docs/report\_template.md or any RTL files) by appending/updating:\\
+1. Design \& Implementation Summary: Briefly document the hardware logic added/modified in Phase [X] (referencing actual signal and module names from our RTL).\\
+2. Testbenches \& Verification Results: List every `.s` test case created for Phase [X], what edge case each tests, and the exact Verilator/golden\_model.py verification outcome.\\
+3. Quantitative Metrics (if applicable):\\
+   - For Phase 2: Record static not-taken vs. dynamic 2-bit BHT+BTB CPI and branch misprediction rates.\\
+   - For Phase 3: Record cache hit rate, TLB hit rate, and overall CPI impact.\\
+4. Waveform Checklist: Add a placeholder line `![Phase X Waveform](figures/p[X]\_<name>.png)` with a 1-sentence caption describing which signals to inspect in dump.vcd.\\
+5. AI Usage Log (Required Rubric Section): Record an entry for this session containing: Tool Used (Google Antigravity), Prompt / Task Summary, AI Output Summary, and Human Verification \& Corrections (how we verified in Verilator/WaveTrace and any bugs, lint warnings, or logic issues caught and fixed manually).\\[3pt]
+Show me a summary of what you added to `docs/sections/phase[X]\_notes.md` when finished.
+\end{promptblock}
+
+\subsection*{Prompt 6: Final Report Merger \& Submission Check (Run Once on \code{main})}
+{\footnotesize\textcolor{muted}{\textit{Executed once on \code{main} after all phases are merged to consolidate \code{docs/report\_template.md}, run full regression, and audit final submission deliverables.}}}
+\begin{promptblock}
+All phases (Phase 0 through Phase 3) are now merged into `main`. Help me prepare the final submission package without modifying any RTL logic:\\
+1. Read `docs/report\_template.md` and merge the completed content from `docs/sections/phase0\_notes.md`, `phase1\_notes.md`, `phase2\_notes.md`, and `phase3\_notes.md` into `docs/report\_template.md`, preserving every required section (including the Cover Page fields for names, student IDs, individual contributions, waveform results, and the AI Usage section in every phase).\\
+2. Run a full regression across every `.s` test in `tb/programs/` using `make test PROGRAM=...` and confirm every single test prints PASS with zero Verilator warnings.\\
+3. Verify that all custom `.s` files, `.hex` files, `rtl/`, `sw/`, and `Makefile` are present and clean, and list any missing waveform screenshots or cover-page fields we still need to fill in before exporting the PDF and running `make clean` to create `Group\_rv32i.zip`.
+\end{promptblock}

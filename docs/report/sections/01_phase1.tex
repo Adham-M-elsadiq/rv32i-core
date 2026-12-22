@@ -1,0 +1,55 @@
+\section{Phase 1: Pipeline Hazards, Forwarding \& Load-Use Stalling}
+
+\subsection{Design Summary}
+Phase~1 implements purely combinational hazard detection and operand forwarding in \code{rtl/hazard\_unit.sv}, preserving all 15 ports already wired in \code{rtl/core\_top.sv}, removing the starter \code{lint\_off UNUSEDSIGNAL} pragma, and compiling cleanly with 0 Verilator \code{-Wall} warnings:
+
+\begin{itemize}
+  \item \textbf{Forwarding Priority (\code{EX/MEM} $>$ \code{MEM/WB}):}
+    \code{fwd\_a\_sel} (\code{idex\_rs1\_addr}) and \code{fwd\_b\_sel} (\code{idex\_rs2\_addr}) are evaluated independently. The youngest producer in \code{EX/MEM} (\code{2'b01}, carrying \code{exmem\_alu\_result\_q} or \code{exmem\_pc4\_q} for \code{JAL}/\code{JALR}) takes priority over \code{MEM/WB} (\code{2'b10}, carrying \code{memwb\_wb\_data\_q}) whenever both stages write the same destination register. Because \code{ex\_stage.sv} drives \code{store\_data = rs2\_fwd} and \code{JALR} targets from \code{rs1\_fwd}, \code{ALU $\to$ SW}, \code{ALU $\to$ JALR}, and \code{JAL/JALR} link-register hazards all forward with \textbf{0 stall cycles}.
+  \item \textbf{\code{x0} Protection:}
+    Every forwarding and load-use comparison explicitly requires \code{rd\_addr != 5'd0} alongside stage valid-gating from \code{core\_top.sv}, preventing instructions targeting \code{x0} (\code{addi x0}, \code{lui x0}, \code{lw x0}, \code{jal x0}) from forwarding non-zero results or triggering false stalls.
+  \item \textbf{1-Cycle Load-Use Stalling:}
+    Detects \code{load\_use\_hazard = idex\_mem\_read \&\& (idex\_rd\_addr != 5'd0) \&\& ((idex\_rd\_addr == id\_rs1\_addr) || (idex\_rd\_addr == id\_rs2\_addr))} and asserts \code{stall\_if = stall\_id = bubble\_ex = 1}. During the stall cycle, \code{IF} and \code{IF/ID} hold while \code{ID/EX} receives an inert \code{'0} bubble; on the next cycle the load reaches \code{MEM/WB} and forwards its loaded word via \code{2'b10}. Three-cycle RAW hazards are resolved transparently by \code{regfile.sv}'s internal WB-to-ID bypass.
+  \item \textbf{Conservative \code{rs2} Slicing Behavior:}
+    Because \code{id\_stage.sv} slices \code{rs2\_addr = instr[24:20]} unconditionally for all instruction formats, an immediate whose bits \code{[4:0]} match an in-flight load's \code{rd} (e.g., \code{lw x12, 8(x3)} followed by \code{lw x13, 12(x3)} in \code{phase0\_basic.s}) inserts 1 harmless extra bubble cycle without altering architectural results.
+\end{itemize}
+
+\subsection{Verification Testbenches \& Test Cases}
+All 7 Phase~0 + Phase~1 tests compiled cleanly with Verilator~5.032 (\code{-Wall}, 0 warnings) and achieved \textbf{7 / 7 \pass{}} against \code{sw/golden\_model.py} (Table~\ref{tab:p1_tests}).
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{} l Y c c c c c @{}}
+    \toprule
+    \textbf{Test File (\code{tb/programs/})} & \textbf{Target Hazard / Scenario} & \textbf{Cyc / Ins (CPI)} & \textbf{EX Fwd} & \textbf{WB Fwd} & \textbf{Stalls} & \textbf{Status} \\
+    \midrule
+    \code{phase0\_basic.s} & Phase~0 hazard-free baseline regression (21 ret.) & 35 / 31 (1.13) & 0 & 0 & 1$^*$ & \pass \\
+    \code{sample\_hazards.s} & Starter RAW + \code{ALU $\to$ SW} fwd + load-use stall & 12 / 8 (1.50) & 3 & 3 & 1 & \pass \\
+    \code{p1\_fwd\_priority.s} & \code{EX/MEM} $>$ \code{MEM/WB} conflicts (\code{rs1}/\code{rs2}/both) + WB-to-ID & 23 / 20 (1.15) & 11 & 3 & 0 & \pass \\
+    \code{p1\_x0\_protection.s} & ALU, \code{LUI}, \code{LW}, \code{JAL} to \code{x0}; 0 stalls on \code{lw x0} & 24 / 18 (1.33) & 1 & 4 & 1$^{**}$ & \pass \\
+    \code{p1\_load\_use\_alu.s} & Load-use on \code{rs1}/\code{rs2}/both; \code{lb/lbu/lh/lhu}; chained \code{lw} & 44 / 31 (1.42) & 0 & 15 & 10 & \pass \\
+    \code{p1\_store\_hazards.s} & \code{ALU/LW $\to$ SW} data \& addr hazards, \code{SW $\to$ LW}, \code{sb/sh} & 32 / 24 (1.33) & 7 & 7 & 5 & \pass \\
+    \code{p1\_jump\_hazards.s} & \code{JAL/JALR} \code{WB\_PC4} fwd, \code{ALU/LW $\to$ JALR}, flush isolation & 25 / 15 (1.67) & 5 & 1 & 1 & \pass \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Phase~1 hazard verification results (isolated Phase~1 ideal-memory baseline). $^*$Benign conservative stall on \code{lw x13, 12(x3)}. $^{**}$1 stall on real \code{lw x8 $\to$ addi x9, x8, 7}; 0 stalls on \code{lw x0}.}
+  \label{tab:p1_tests}
+\end{table}
+
+\wavefig{phase1/p1_sample_hazards.png}{Phase~1 waveform (\code{sample\_hazards.s}): Cycle~4 shows simultaneous \code{fwd\_a\_sel=10} (WB) and \code{fwd\_b\_sel=01} (EX); Cycle~5 forwards store data (\code{fwd\_b\_sel=01}); Cycle~6 asserts a 1-cycle load-use stall (\code{stall\_if=stall\_id=bubble\_ex=1}) injecting an \code{ID/EX} bubble at Cycle~7; Cycle~8 forwards \code{0x000F} from \code{MEM/WB} on both operands to produce \code{x5=0x001E}.}{fig:p1_hazards}
+
+\wavefig{phase1/p1_fwd_priority.png}{Phase~1 forwarding priority waveform (\code{p1\_fwd\_priority.s}): Cycles~4, 7, and~10 confirm \code{EX/MEM} (\code{01}) overrides \code{MEM/WB} (\code{10}) on back-to-back writes to \code{x1}, \code{x3}, and \code{x5}; Cycles~13 and~16 confirm opposite-stage dual forwarding with zero stalls.}{fig:p1_priority}
+
+\subsection{Explicit AI Usage (Phase 1)}
+\begin{aiblock}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Tool(s) Used:} Google Antigravity (following shared Playbook Prompts~2--5; see Appendix~\ref{app:prompts}).
+  \item \textbf{Prompts / Questions Asked:} Requested read-only port/timing discovery of \code{hazard\_unit.sv}, \code{core\_top.sv}, \code{ex\_stage.sv}, and \code{id\_stage.sv} to map forwarding priority and edge cases (\code{x0}, stores, \code{JALR}, unconditional \code{rs2} slicing), followed by implementation review, 5 directed \code{p1\_*.s} stress tests, regression execution, and waveform plots.
+  \item \textbf{AI Output Summary:} Implemented combinational forwarding and 1-cycle load-use stalling in \code{rtl/hazard\_unit.sv}, authored 5 directed tests (\code{p1\_fwd\_priority.s}, \code{p1\_x0\_protection.s}, \code{p1\_load\_use\_alu.s}, \code{p1\_store\_hazards.s}, \code{p1\_jump\_hazards.s}), and generated Figures~\ref{fig:p1_hazards}--\ref{fig:p1_priority}.
+  \item \textbf{Verification \& Corrections:} Rebuilt cleanly with \code{make clean \&\& make build} (Verilator~5.032 \code{-Wall}, 0 warnings), verified only \code{rtl/hazard\_unit.sv} was modified in \code{rtl/}, confirmed 7/7 tests passed against \code{sw/golden\_model.py}, and inspected \code{dump.vcd} to verify exact forwarding counts, 0 stalls on \code{lw x0}, and the predicted 1-cycle conservative stall on \code{phase0\_basic.s}.
+\end{itemize}
+\end{aiblock}

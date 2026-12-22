@@ -1,0 +1,239 @@
+\documentclass[10.5pt,a4paper]{article}
+
+% ==================== USER METADATA MACROS ====================
+\newcommand{\GroupName}{Group T1}
+\newcommand{\DemoVideoLink}{https://drive.google.com/drive/folders/112KXtp4wBEkyBsrM3g19jWR2ypJS7nb-?usp=drive_link}
+\newcommand{\RepoURL}{https://github.com/Adham-M-elsadiq/rv32i-core}
+
+% ==================== PACKAGES ====================
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.82in, headheight=14pt, footskip=24pt]{geometry}
+\usepackage{graphicx}
+\graphicspath{{../figures/}}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+
+% ==================== RESTRAINED ACADEMIC PALETTE ====================
+% Monochrome charcoal/black + a single muted academic navy accent
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{navy}{HTML}{1B2A4A}
+\definecolor{muted}{HTML}{555E6B}
+\definecolor{rulegray}{HTML}{C9D1D9}
+\definecolor{tintbg}{HTML}{F6F8FA}
+\definecolor{passcol}{HTML}{166534}
+
+\hypersetup{
+  colorlinks=true,
+  hypertexnames=false,
+  linkcolor=navy,
+  urlcolor=navy,
+  pdftitle={EECG341 RV32I Pipelined Processor -- Final Project Report},
+  pdfauthor={Group T1 -- Cairo University EECE}
+}
+
+% ==================== TYPOGRAPHY & SPACING ====================
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt}
+\linespread{1.06}
+\emergencystretch=3em
+
+\setlist[itemize]{topsep=2pt, itemsep=2pt, parsep=0pt, leftmargin=1.35em}
+\setlist[enumerate]{topsep=2pt, itemsep=2pt, parsep=0pt, leftmargin=1.5em}
+
+\captionsetup{
+  font={small},
+  labelfont={bf,color=navy},
+  textfont={color=ink},
+  skip=5pt
+}
+
+\titleformat{\section}
+  {\Large\bfseries\color{navy}}
+  {\thesection.}{0.5em}{}[\vspace{2pt}{\color{navy}\titlerule[0.8pt]}]
+\titlespacing*{\section}{0pt}{10pt}{6pt}
+
+\titleformat{\subsection}
+  {\large\bfseries\color{navy}}
+  {\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{9pt}{3.5pt}
+
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{ink}}
+  {\thesubsubsection}{0.5em}{}
+\titlespacing*{\subsubsection}{0pt}{7pt}{2.5pt}
+
+% ==================== RUNNING HEADERS & FOOTERS ====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{muted}{EECG341 --- 5-Stage Pipelined RV32I Processor (Final Report)}}
+\fancyhead[R]{\footnotesize\textcolor{muted}{\GroupName{} $\cdot$ Cairo University EECE}}
+\fancyfoot[C]{\footnotesize\textcolor{muted}{Page \thepage\ of \pageref{LastPage}}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+% ==================== CLEAN SEMANTIC HELPERS ====================
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pass}{\textcolor{passcol}{\textbf{PASS}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Subtle left-rule callout for Explicit AI Usage (academic, zero flashy headers)
+\newtcolorbox{aiblock}{
+  enhanced,
+  breakable,
+  blanker,
+  borderline west={1.6pt}{0pt}{navy!65},
+  left=9pt, right=4pt, top=2pt, bottom=2pt,
+  before skip=4pt, after skip=6pt
+}
+
+% Subtle neutral verbatim-style prompt block for Appendix A
+\newtcolorbox{promptblock}{
+  enhanced,
+  breakable,
+  colback=tintbg,
+  colframe=rulegray,
+  borderline west={2pt}{0pt}{navy!70},
+  boxrule=0.4pt,
+  arc=1.5pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt,
+  before skip=3pt, after skip=8pt,
+  before upper={\raggedright\ttfamily\scriptsize\color{ink}}
+}
+
+% Clean hairline-framed waveform figure (optional width defaults to 0.95\textwidth)
+\newcommand{\wavefig}[4][0.95\textwidth]{
+  \begin{figure}[H]
+    \centering
+    \setlength{\fboxsep}{2pt}
+    \setlength{\fboxrule}{0.4pt}
+    \fcolorbox{rulegray}{white}{\includegraphics[width=#1, keepaspectratio]{#2}}
+    \caption{#3}
+    \label{#4}
+  \end{figure}
+}
+
+% ==================== DOCUMENT ====================
+\begin{document}
+
+% -------------------- FORMAL ACADEMIC COVER PAGE --------------------
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{center}
+    {\normalsize\bfseries\textcolor{navy}{CAIRO UNIVERSITY}\\[2pt]
+    \small\textcolor{muted}{FACULTY OF ENGINEERING --- ELECTRONICS \& ELECTRICAL COMMUNICATIONS ENGINEERING (EECE)}\par}
+
+    \vspace{0.42cm}
+    {\color{navy}\rule{\textwidth}{1.4pt}}\\[2pt]
+    {\color{rulegray}\rule{\textwidth}{0.4pt}}
+    \vspace{0.35cm}
+
+    {\LARGE\bfseries\textcolor{navy}{5-Stage Pipelined RV32I Processor}\\[0.18cm]
+    \large\normalfont\textcolor{ink}{Final Project Report --- Phases 0--3 \& Bonus Track (Assertions and Coverage)}\par}
+
+    \vspace{0.28cm}
+    {\color{rulegray}\rule{\textwidth}{0.4pt}}\\[2pt]
+    {\color{navy}\rule{\textwidth}{1.4pt}}
+  \end{center}
+
+  \vspace{0.35cm}
+
+  % Project Metadata Table (clean single-line left labels -> perfect baseline alignment)
+  \renewcommand{\arraystretch}{1.24}
+  \small
+  \begin{tabularx}{\textwidth}{@{} >{\bfseries\color{navy}}l Y @{}}
+    \toprule
+    Course & {[EECG341]} Advanced Processor Architecture \\
+    Group Name & \textbf{\GroupName} \\
+    ISA \& Toolchain & RISC-V RV32I $\cdot$ SystemVerilog $\cdot$ Verilator~5.032 $\cdot$ Python~3 \\
+    Submission Date & Tuesday, December 22, 2026 \\
+    GitHub Repository & \footnotesize\url{https://github.com/Adham-M-elsadiq/rv32i-core} \;(Branch: \code{main}) \\
+    Demo Video Link & \scriptsize\url{https://drive.google.com/drive/folders/112KXtp4wBEkyBsrM3g19jWR2ypJS7nb-?usp=drive_link} \\
+    \bottomrule
+  \end{tabularx}
+
+  \vspace{0.4cm}
+
+  {\normalsize\bfseries\textcolor{navy}{Group Members \& Individual Contributions}}\\[4pt]
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{} c l c c c l Y @{}}
+    \toprule
+    \textbf{\#} & \textbf{Full Name} & \textbf{ID} & \textbf{Sec} & \textbf{BN} & \textbf{GitHub} & \textbf{Primary Contribution(s)} \\
+    \midrule
+    1 & Adham Mohamed Elsadiq & 91240142 & 1 & 17 & \code{Adham-M-elsadiq} & Phase~0 (Baseline Check) \& Phase~2 (Branches \& Exceptions) \\
+    2 & Radwa Ahmed Abd-Elsattar & 91240969 & 2 & 6 & \code{Radwa-Ahmedx3} & Phase~1 (Forwarding \& Load-Use Hazard Unit) \\
+    3 & Ahmed Wael Mohammed & 91240930 & 1 & 16 & \code{Euro-Max} & Phase~2 (2-Bit BHT+BTB Predictor \& Precise Traps) \\
+    4 & Kerolos Samir Khalil & 91240586 & 3 & 7 & \code{Kerolos-Samir-Karas} & Phase~3 (2-Way Caches, 8-Entry LRU TLBs \& PTW) \\
+    5 & Mark Youssef Shawky & 91240595 & 3 & 8 & \code{Mark-155} & Phase~3 (Memory Hierarchy Integration \& Verification) \\
+    6 & Muhammad Sameer Abdelhamid & 91240662 & 3 & 21 & \code{mhmd-sameer309} & Phase~4 / Bonus (Assertions \& Functional Coverage) \\
+    \bottomrule
+  \end{tabularx}
+
+  \vspace{0.4cm}
+
+  {\normalsize\bfseries\textcolor{navy}{Phase Ownership \& Executive Verification Summary}}\\[4pt]
+  \footnotesize
+  This report documents the design, integration, and verification of a complete 5-stage in-order RV32I processor implementing full data forwarding and load-use stalling (Phase~1), all six RV32I conditional branches, a 64-entry 2-bit saturating BHT + tagged BTB, and precise MEM-stage synchronous exceptions (Phase~2), 2-way set-associative write-back I/D caches and 8-entry LRU iTLB/dTLB with single-level hardware page table walkers (Phase~3), and formal pipeline invariant assertions with functional coverage closure (Bonus). All phases enforce the unified pipeline control priority contract \code{mem\_stall} $>$ \code{trap\_taken\_mem} $>$ \code{redirect\_ex} $>$ \code{load\_use\_stall}.
+
+  \vspace{6pt}
+  \scriptsize
+  \setlength{\tabcolsep}{4.5pt}
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{} Y c c c c @{}}
+    \toprule
+    \textbf{Integrated Suite (\code{main})} & \textbf{Tests Passed} & \textbf{Verilator \code{-Wall}} & \textbf{Assertions} & \textbf{Functional Coverage} \\
+    \midrule
+    Full Suite + \code{make verify\_all} & \textbf{23 / 23} (\pass) & \textbf{0 warnings} & \textbf{16 / 16} (0 failures) & \textbf{12 / 12 HIT (100\%)} \\
+    \bottomrule
+  \end{tabularx}
+
+  \vfill
+  \begin{center}
+    {\footnotesize\textcolor{muted}{All six team members followed the standardized 5-prompt AI engineering workflow documented in Appendix~\ref{app:prompts}.}}
+  \end{center}
+\end{titlepage}
+
+% -------------------- TABLE OF CONTENTS --------------------
+\tableofcontents
+\vspace{0.4cm}
+{\color{rulegray}\rule{\textwidth}{0.4pt}}
+\vspace{0.2cm}
+\begin{center}
+  {\footnotesize\textcolor{muted}{Section numbering (0--4) follows \code{docs/report\_template.md} directly; Appendix~A documents the shared team AI prompt playbook.}}
+\end{center}
+\newpage
+
+% Start section numbering at 0 to mirror docs/report_template.md (0, 1, 2, 3, 4)
+\setcounter{section}{-1}
+
+\input{sections/00_phase0}
+\newpage
+\input{sections/01_phase1}
+\newpage
+\input{sections/02_phase2}
+\newpage
+\input{sections/03_phase3}
+\newpage
+\input{sections/04_bonus}
+\newpage
+\appendix
+\input{sections/appendix_prompts}
+
+\end{document}

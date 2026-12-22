@@ -1,0 +1,85 @@
+\section{Bonus: Assertions \& Functional Coverage}
+
+\subsection{Pipeline Invariants \& Assertions (\code{rtl/core\_top.sv}, \code{rtl/cache.sv}, \code{rtl/tlb.sv})}
+
+To complement black-box golden-model trace diffing with cycle-accurate white-box checking, we added \textbf{16 Verilator-compatible clocked immediate assertions (\code{assert})} spanning Phases~0--3 across \code{rtl/core\_top.sv} (\code{A1}--\code{A3}, \code{B1}--\code{B3}, \code{C1}--\code{C6}), \code{rtl/cache.sv} (\code{D1}--\code{D3}), and \code{rtl/tlb.sv} (\code{D4}), compiled cleanly with Verilator~5.032 \code{{-}{-}assert -Wall} (\textbf{0 warnings}). Every assertion tracks \textbf{Evaluations}, \textbf{Triggered} counts (proving non-vacuous activation), and \textbf{Failures}, exported at simulation end via a \code{`ifdef COVERAGE} \code{final} block in \code{tb/tb\_core.sv} (\code{cov\_out/assertion\_stats.csv}) and summarized automatically by \code{sw/gen\_report.py} into \code{docs/verification\_report.md}.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{} c l Y r r r c @{}}
+    \toprule
+    \textbf{ID} & \textbf{Module} & \textbf{Pipeline Invariant Checked (\code{assert})} & \textbf{Evals} & \textbf{Trig.} & \textbf{Fails} & \textbf{Status} \\
+    \midrule
+    \code{A1} & \code{core\_top.sv} & Invalid instructions cannot assert \code{wb\_rd\_we} or \code{mem\_read}/\code{mem\_write} & 781 & 631 & 0 & \pass \\
+    \code{A2} & \code{core\_top.sv} & Register \code{x0} always reads \code{32'd0} on both regfile read ports & 781 & 606 & 0 & \pass \\
+    \code{A3} & \code{core\_top.sv} & ALU operands \code{op\_a} and \code{op\_b} match \code{opa\_sel} and \code{opb\_sel} & 781 & 619 & 0 & \pass \\
+    \midrule
+    \code{B1} & \code{core\_top.sv} & \code{EX/MEM} forwarding takes priority over \code{MEM/WB} on \code{rs1}/\code{rs2} & 781 & 3 & 0 & \pass \\
+    \code{B2} & \code{core\_top.sv} & Forwarding never occurs when source register is \code{x0} & 781 & 424 & 0 & \pass \\
+    \code{B3} & \code{core\_top.sv} & Load-use dependencies trigger \code{stall\_if \&\& stall\_id \&\& bubble\_ex} & 781 & 15 & 0 & \pass \\
+    \midrule
+    \code{C1} & \code{core\_top.sv} & Flushed instruction after a committed trap cannot write a register & 781 & 1 & 0 & \pass \\
+    \code{C2} & \code{core\_top.sv} & Signed branch comparisons (\code{BLT}/\code{BGE}) match \code{\$signed} reference & 781 & 26 & 0 & \pass \\
+    \code{C3} & \code{core\_top.sv} & Unsigned branch comparisons (\code{BLTU}/\code{BGEU}) match unsigned reference & 781 & 11 & 0 & \pass \\
+    \code{C4} & \code{core\_top.sv} & BHT 2-bit counter saturates at \code{2'b11}/\code{2'b00} without wrap-around & 781 & 2 & 0 & \pass \\
+    \code{C5} & \code{core\_top.sv} & Branch predictor update matches resolved branch/jump outcome & 781 & 16 & 0 & \pass \\
+    \code{C6} & \code{core\_top.sv} & Younger \code{IF/ID}, \code{ID/EX}, and \code{EX/MEM} slots flushed after exception & 781 & 1 & 0 & \pass \\
+    \midrule
+    \code{D1} & \code{cache.sv} & Cache hit on word read returns exact data from matching way & 1562 & 160 & 0 & \pass \\
+    \code{D2} & \code{cache.sv} & Cache miss in \code{S\_IDLE} transitions to \code{S\_WRITEBACK} or \code{S\_REFILL} & 1562 & 57 & 0 & \pass \\
+    \code{D3} & \code{cache.sv} & Cache replacement victim follows LRU when both ways are valid & 1562 & 4 & 0 & \pass \\
+    \code{D4} & \code{tlb.sv} & TLB hit returns exact physical address \code{\{ppn\_q[hit\_idx], offset\}} & 1562 & 222 & 0 & \pass \\
+    \bottomrule
+  \end{tabularx}
+  \caption{All 16 pipeline invariant assertions verified via \code{make verify\_all} (\code{docs/verification\_report.md}): \textbf{16 / 16 passing}, \textbf{0 failures}, and every assertion non-vacuously triggered (\code{Trig.} $> 0$). \code{D1}--\code{D4} report 1562 evaluations (combined I-cache/D-cache and iTLB/dTLB instances). All 16 assertions also pass with 0 failures across the full 23-test Phase~0--3 regression.}
+  \label{tab:bonus_asserts}
+\end{table}
+
+\subsection{Functional Coverage Results (\code{{-}{-}coverage} \& \code{verilator\_coverage})}
+
+We instrumented \code{rtl/core\_top.sv} (7 \code{cover} points), \code{rtl/cache.sv} (3 \code{cover} points), and \code{rtl/tlb.sv} (2 \code{cover} points) with \textbf{12 Verilator \code{cover} statements} compiled under \code{{-}{-}coverage -DCOVERAGE}. In \code{Makefile}, dedicated verification targets (\code{verify\_p0}, \code{verify\_p1}, \code{verify\_p2}, \code{verify\_p3}, and \code{verify\_all}) execute representative workloads across Phases~1--3 (\code{sample\_hazards.s}, \code{p1\_fwd\_priority.s}, \code{p2\_branch\_demo.s}, \code{p2\_branch\_all6\_shadow.s}, \code{p2\_exception\_demo.s} with \code{TRAP\_VECTOR=0x100}, and \code{p3\_cache\_eviction.s}), dump per-run databases via \code{VerilatedCov::write("cov\_out/coverage.dat")}, merge them with \code{verilator\_coverage {-}{-}write}, and generate \code{docs/verification\_report.md} via \code{sw/gen\_report.py}.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{} c l l Y r c @{}}
+    \toprule
+    \textbf{ID} & \textbf{Phase} & \textbf{Module} & \textbf{Functional Coverage Scenario (\code{cover})} & \textbf{Hits} & \textbf{Status} \\
+    \midrule
+    \code{B\_C1} & Phase~1 & \code{core\_top.sv} & \code{EX/MEM} forwarding (\code{fwd\_a\_sel == 2'b01 || fwd\_b\_sel == 2'b01}) & 58 & \textbf{HIT} \\
+    \code{B\_C2} & Phase~1 & \code{core\_top.sv} & \code{MEM/WB} forwarding (\code{fwd\_a\_sel == 2'b10 || fwd\_b\_sel == 2'b10}) & 6 & \textbf{HIT} \\
+    \code{B\_C3} & Phase~1 & \code{core\_top.sv} & 1-cycle load-use stall (\code{bubble\_ex \&\& !mem\_stall}) & 1 & \textbf{HIT} \\
+    \midrule
+    \code{C\_C1} & Phase~2 & \code{core\_top.sv} & Branch / jump taken (\code{bp\_update\_en \&\& bp\_update\_taken}) & 11 & \textbf{HIT} \\
+    \code{C\_C2} & Phase~2 & \code{core\_top.sv} & Branch not-taken (\code{bp\_update\_en \&\& !bp\_update\_taken}) & 5 & \textbf{HIT} \\
+    \code{C\_C3} & Phase~2 & \code{core\_top.sv} & Branch misprediction (\code{bp\_update\_en \&\& mispredict\_ex}) & 9 & \textbf{HIT} \\
+    \code{C\_C4} & Phase~2 & \code{core\_top.sv} & Precise exception / trap commit (\code{trap\_taken\_mem}) & 1 & \textbf{HIT} \\
+    \midrule
+    \code{D\_C1} & Phase~3 & \code{cache.sv} & Cache hit (\code{state\_q == S\_IDLE \&\& req\_valid \&\& cache\_hit}) & 163 & \textbf{HIT} \\
+    \code{D\_C2} & Phase~3 & \code{cache.sv} & Cache miss (\code{state\_q == S\_IDLE \&\& req\_valid \&\& !cache\_hit}) & 59 & \textbf{HIT} \\
+    \code{D\_C3} & Phase~3 & \code{cache.sv} & Cache replacement / refill beat (\code{state\_q == S\_REFILL \&\& mem\_resp\_ready}) & 228 & \textbf{HIT} \\
+    \code{D\_C4} & Phase~3 & \code{tlb.sv} & TLB hit (\code{lookup\_valid \&\& tlb\_hit}) & 222 & \textbf{HIT} \\
+    \code{D\_C5} & Phase~3 & \code{tlb.sv} & TLB miss (\code{lookup\_valid \&\& !tlb\_hit}) & 55 & \textbf{HIT} \\
+    \midrule
+    \multicolumn{4}{@{} l}{\textbf{TOTAL FUNCTIONAL COVERAGE (\code{make verify\_all})}} & \textbf{12 / 12} & \textbf{100\% HIT} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Merged functional coverage results from \code{verilator\_coverage} across all 12 scenarios (\code{docs/verification\_report.md}). Note: \code{D\_C3} records 228 refill word beats (4 words $\times$ 57 line refills across I-cache and D-cache).}
+  \label{tab:bonus_cov}
+\end{table}
+
+\subsection{Explicit AI Usage (Bonus)}
+\begin{aiblock}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Tool(s) Used:} Google Antigravity (following shared Playbook Prompts~2--6; see Appendix~\ref{app:prompts}).
+  \item \textbf{Prompts / Questions Asked:} Requested design guidance and code review for adding Verilator-compatible assertions (\code{assert}) with non-vacuous evaluation/trigger tracking across Phases~0--3, SystemVerilog \code{cover} points with \code{VerilatedCov::write} and \code{verilator\_coverage} merging, automated Markdown report generation (\code{sw/gen\_report.py}), and a full 23-test integration audit on \code{main}.
+  \item \textbf{AI Output Summary:} Assisted with implementing 16 assertions (\code{A1}--\code{D4}) and 12 \code{cover} points (\code{B\_C1}--\code{D\_C5}) across \code{rtl/core\_top.sv}, \code{rtl/cache.sv}, \code{rtl/tlb.sv}, and \code{tb/tb\_core.sv}, plus \code{Makefile} verification targets (\code{verify\_p0}--\code{verify\_p3}, \code{verify\_all}), \code{sw/gen\_report.py}, and \code{docs/bonus\_coverage\_report.md}.
+  \item \textbf{Verification \& Corrections:} During full 23-test integration auditing across all Phase~0--3 programs, \code{tb/programs/p2\_exc\_illegal.s} caught a subtle edge case in assertion \code{C6}: \code{prev\_trap\_taken\_q <= trap\_taken\_mem} was not gated by \code{\&\& !mem\_stall}, causing a false assertion abort when an I-cache miss coincided with \code{trap\_taken\_mem} (where \code{mem\_stall} $>$ \code{trap\_taken\_mem} freezes the pipeline for that cycle). Gating \code{prev\_trap\_taken\_q <= trap\_taken\_mem \&\& !mem\_stall} and adding \code{cov\_out} to \code{make clean} resolved the issue cleanly; verified \textbf{23 / 23 \pass{}}, \textbf{0 Verilator warnings}, \textbf{16 / 16 assertions passing (0 failures)}, and \textbf{12 / 12 (100\%) functional coverage} via \code{make verify\_all}.
+\end{itemize}
+\end{aiblock}

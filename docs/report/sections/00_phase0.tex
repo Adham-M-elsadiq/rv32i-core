@@ -1,0 +1,95 @@
+\section{Phase 0: Baseline Hazard-Free Datapath Verification}
+
+\subsection{Test Program Design (\code{tb/programs/phase0\_basic.s})}
+
+\subsubsection{Baseline 5-Stage RV32I Pipeline Architecture (\code{rtl/core\_top.sv})}
+The starter processor is a 32-bit in-order scalar \textbf{RV32I} core partitioned into five stages separated by four clocked pipeline registers (\code{ifid\_*\_q}, \code{idex\_*\_q}, \code{exmem\_*\_q}, \code{memwb\_*\_q}). On active-low reset (\code{rst\_n == 0}), \code{PC} resets to \code{0x0000\_0000}, \code{ifid\_instr\_q} resets to \code{32'h0000\_0013} (\code{NOP}), and all valid bits and \code{ctrl\_t} control structs clear to \code{'0} (inert bubbles):
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.42cm,
+    stage/.style={rectangle, draw=navy, fill=white, line width=0.6pt, minimum width=2.05cm, minimum height=0.98cm, align=center, font=\footnotesize\bfseries, text=navy},
+    reg/.style={rectangle, draw=navy, fill=tintbg, line width=0.6pt, minimum width=0.38cm, minimum height=1.18cm, align=center, font=\tiny\bfseries, text=ink},
+    arr/.style={-{Stealth[length=2mm]}, line width=0.65pt, color=ink}
+  ]
+    \node[stage] (if) {IF\\[-1pt]\normalfont\scriptsize\textcolor{muted}{\code{imem}}};
+    \node[reg, right=of if] (ifid) {\rotatebox{90}{IF/ID}};
+    \node[stage, right=of ifid] (id) {ID\\[-1pt]\normalfont\scriptsize\textcolor{muted}{\code{regfile}}};
+    \node[reg, right=of id] (idex) {\rotatebox{90}{ID/EX}};
+    \node[stage, right=of idex] (ex) {EX\\[-1pt]\normalfont\scriptsize\textcolor{muted}{\code{ALU}}};
+    \node[reg, right=of ex] (exmem) {\rotatebox{90}{EX/MEM}};
+    \node[stage, right=of exmem] (mem) {MEM\\[-1pt]\normalfont\scriptsize\textcolor{muted}{\code{dmem}}};
+    \node[reg, right=of mem] (memwb) {\rotatebox{90}{MEM/WB}};
+    \node[stage, right=of memwb] (wb) {WB\\[-1pt]\normalfont\scriptsize\textcolor{muted}{\code{wb\_mux}}};
+
+    \draw[arr] (if) -- (ifid);
+    \draw[arr] (ifid) -- (id);
+    \draw[arr] (id) -- (idex);
+    \draw[arr] (idex) -- (ex);
+    \draw[arr] (ex) -- (exmem);
+    \draw[arr] (exmem) -- (mem);
+    \draw[arr] (mem) -- (memwb);
+    \draw[arr] (memwb) -- (wb);
+
+    \draw[arr, dashed, color=navy] (wb.south) -- ++(0,-0.42) -| node[pos=0.25, below, font=\scriptsize, text=muted] {\code{wb\_rd\_we / wb\_rd\_addr / wb\_rd\_data} (WB-to-ID write-first bypass)} (id.south);
+  \end{tikzpicture}
+  \caption{Baseline 5-stage in-order RV32I pipeline datapath verified in Phase~0.}
+  \label{fig:p0_arch}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{IF (\code{if\_stage.sv}, \code{imem.sv}):} Word-addressed 16\,KB instruction memory (4096 words); increments \code{pc\_q <= pc\_q + 4} unless stalled or redirected.
+  \item \textbf{ID (\code{id\_stage.sv}, \code{regfile.sv}):} Decodes RV32I opcodes into \code{ctrl\_t} (\code{rv32i\_pkg.sv}), sign-extends immediates, and reads a $32\times 32$-bit register file with \code{x0} hardwired to zero and combinational write-first WB-to-ID bypass.
+  \item \textbf{EX (\code{ex\_stage.sv}, \code{alu.sv}):} Routes operands through forwarding muxes (tied to \code{2'b00} in Phase~0 while \code{hazard\_unit.sv} is an unmodified stub) and computes 32-bit ALU results and \code{JAL}/\code{JALR} targets.
+  \item \textbf{MEM (\code{mem\_stage.sv}, \code{dmem.sv}):} 16\,KB little-endian byte-addressed data memory (\code{0x0000}--\code{0x3FFF}) supporting byte, halfword, and word loads/stores with signed or unsigned extension.
+  \item \textbf{WB (\code{wb\_stage.sv}, \code{tb/tb\_core.sv}):} Selects ALU, memory, or \code{PC+4} writeback; \code{tb\_core.sv} logs non-\code{x0} register writes (\code{R}) and stores (\code{M}) to \code{retire\_log.txt} and halts cleanly when \code{ebreak} retires.
+\end{enumerate}
+
+\subsubsection{Hazard-Free Smoke Test Breakdown}
+\code{tb/programs/phase0\_basic.s} is a \textbf{31-instruction} hazard-free RV32I program covering ALU operations, \code{lui}, \code{sw}, \code{lw}, and \code{ebreak} with zero branches, zero exceptions, and at least three independent instructions or \code{nop}s separating every dependent producer-consumer pair (Table~\ref{tab:p0_prog}).
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{} l l l Y @{}}
+    \toprule
+    \textbf{Section} & \textbf{PC Range} & \textbf{Instructions} & \textbf{Purpose \& Expected Architectural Values} \\
+    \midrule
+    1. Init \& Upper Imm & \code{0x0000}--\code{0x0010} & \code{addi}, \code{lui}, \code{nop} & Initializes \code{x1=0x0F}, \code{x2=0x06}, \code{x4=0x55}, \code{x3=0x1000} (\code{dmem} base) plus 1 \code{nop} spacing gap. \\
+    2. ALU Operations & \code{0x0014}--\code{0x0024} & \code{add}, \code{sub}, \code{and}, \code{or}, \code{xor} & Computes \code{x5=0x15}, \code{x6=0x09}, \code{x7=0x05}, \code{x8=0x0F}, \code{x9=0x5A}. \\
+    3. Data Stores & \code{0x0028}--\code{0x0034} & \code{sw} ($\times 4$) & Stores \code{x5}, \code{x6}, \code{x7}, \code{x9} to \code{dmem[0x1000..0x100C]}, each $\ge 3$ instrs after its producer. \\
+    4. Data Loads & \code{0x0038}--\code{0x0048} & \code{lw} ($\times 4$), \code{nop} & Loads \code{0x1000..0x100C} back into \code{x10=0x15}, \code{x11=0x09}, \code{x12=0x05}, \code{x13=0x5A}. \\
+    5. Consumers \& Halt & \code{0x004C}--\code{0x0078} & \code{add}, \code{xor}, \code{sw} ($\times 2$), \code{nop}, \code{ebreak} & Computes \code{x14=0x1E}, \code{x15=0x5F}, stores to \code{0x1010}/\code{0x1014}, halts cleanly at \code{PC=0x0078}. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Instruction breakdown of \code{tb/programs/phase0\_basic.s} verifying the baseline datapath without hazards.}
+  \label{tab:p0_prog}
+\end{table}
+
+\textbf{Hazard-avoidance guarantee:} A producer entering \code{ID} at cycle $T$ reaches \code{WB} at cycle $T+3$ (where \code{regfile.sv}'s WB-to-ID bypass exposes the new value) and writes \code{regs[]} on edge $T+3 \to T+4$; every \code{sw} commits at the end of \code{MEM} ($T+2$). Spacing all register and memory dependencies by $\ge 3$ instructions eliminates RAW hazards completely on the unmodified starter RTL.
+
+\subsection{Verification Results \& Waveforms}
+Running \code{make test PROGRAM=tb/programs/phase0\_basic.s} on the unmodified starter RTL compiled with \textbf{0 Verilator~5.032 warnings} (\code{-Wall}), retired \code{ebreak} at \code{PC=0x00000078} after \textbf{34 cycles} (\code{360\,ns}), and printed \pass{} against \code{sw/golden\_model.py} (\textbf{21 retirements}: 15 non-\code{x0} register writes and 6 stores). Tracing the first instruction \code{addi x1, x0, 15} (\code{0x00F00093}) diagonally across Cycles~1--4 confirms exact 5-stage pipeline progression:
+\begin{itemize}
+  \item \textbf{Cycle~1 (15\,ns) --- IF/ID:} \code{ifid\_valid\_q=1}, \code{ifid\_pc\_q=0x00000000}, \code{ifid\_instr\_q=0x00F00093}.
+  \item \textbf{Cycle~2 (25\,ns) --- ID/EX:} \code{idex\_valid\_q=1}, \code{idex\_rd\_addr\_q=1}.
+  \item \textbf{Cycle~3 (35\,ns) --- EX/MEM:} \code{exmem\_valid\_q=1}, \code{exmem\_alu\_result\_q=0x0000000F}.
+  \item \textbf{Cycle~4 (45\,ns) --- WB:} \code{wb\_rd\_we=1}, \code{wb\_rd\_addr=1}, \code{wb\_rd\_data=0x0000000F}.
+\end{itemize}
+
+\wavefig[0.90\textwidth]{phase0/p0_pipeline_c1_20.png}{Phase~0 pipeline waveform (\code{dump.vcd}, Cycles~1--20): diagonal flow of \code{addi x1, x0, 15} (C1--C4), ALU ops (C6--C13), stores to \code{0x1000..0x100C} (C13--C17), and loads into \code{x10..x12} (C18--C20), with all forwarding and stall signals inactive.}{fig:p0_c1_20}
+
+\wavefig[0.90\textwidth]{phase0/p0_pipeline_full.png}{Phase~0 full execution waveform (Cycles~1--35): clean completion from reset through \code{ebreak} retirement at \code{PC=0x00000078} (355\,ns), confirming final writebacks \code{x14=0x001E}, \code{x15=0x005F} and stores to \code{0x1010}/\code{0x1014}.}{fig:p0_full}
+
+\subsection{Explicit AI Usage (Phase 0)}
+\begin{aiblock}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Tool(s) Used:} Google Antigravity (following shared Playbook Prompts~2, 3, and~5; see Appendix~\ref{app:prompts}).
+  \item \textbf{Prompts / Questions Asked:} Requested inspection of \code{sw/asm.py} and \code{rtl/dmem.sv} bounds to author a hazard-free 31-instruction smoke test (\code{phase0\_basic.s}) without modifying \code{rtl/}, generate reusable GTKWave/VaporView presets (\code{view\_pipeline.gtkw}, \code{view\_pipeline.vaporview.json}), extract a cycle-by-cycle VCD trace, and render high-DPI waveforms.
+  \item \textbf{AI Output Summary:} Authored \code{tb/programs/phase0\_basic.s} targeting \code{dmem} \code{0x1000}--\code{0x1014}, generated waveform presets and Figures~\ref{fig:p0_c1_20}--\ref{fig:p0_full}, and documented the starter architecture in \code{docs/sections/phase0\_notes.md}.
+  \item \textbf{Verification \& Corrections:} Confirmed via \code{git status}/\code{git diff} that zero RTL files and \code{tb/tb\_core.sv} were modified; verified \code{make test PROGRAM=tb/programs/phase0\_basic.s} passed against \code{sw/golden\_model.py} (21 retirements, 34 cycles, 0 Verilator warnings) and checked diagonal instruction progression directly in \code{dump.vcd}.
+\end{itemize}
+\end{aiblock}

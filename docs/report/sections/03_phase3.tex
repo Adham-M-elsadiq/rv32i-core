@@ -1,0 +1,82 @@
+\section{Phase 3: Memory Hierarchy (Caches \& TLB)}
+
+\subsection{Design Summary}
+
+\begin{itemize}
+  \item \textbf{Configurable Set-Associative Cache (\code{rtl/cache.sv}):}
+    Instantiated as \textbf{16 sets $\times$ 2 ways $\times$ 16-byte lines (512\,B total)} for both the Instruction Cache (\code{if\_stage.sv}) and Data Cache (\code{mem\_stage.sv}), supporting \code{ASSOC=1} (direct-mapped) or \code{ASSOC=2} (2-way set-associative). Uses true 1-bit per-set \textbf{LRU} replacement, a \textbf{write-back, write-allocate} policy with per-line valid and dirty bits, and sub-word (\code{sb}/\code{sh}/\code{sw}) read extraction and write merging (including last-beat merge during \code{S\_REFILL}). Hits complete combinationally in 0 cycles; misses traverse \code{S\_WRITEBACK} (4-word dirty eviction if victim is dirty) $\to$ \code{S\_REFILL} (4-word fill) $\to$ \code{S\_RESPOND} against backing memory configured with \code{MEM\_LATENCY = 2} cycles/beat.
+  \item \textbf{Fully-Associative TLB \& Hardware Page Table Walker (\code{rtl/tlb.sv}):}
+    8-entry fully-associative \textbf{iTLB} (\code{if\_stage.sv}) and 8-entry \textbf{dTLB} (\code{mem\_stage.sv}) with \code{PAGE\_BITS = 10} (1\,KB pages across 16\,KB memory, yielding 16 pages so $>8$-page traces trigger genuine capacity evictions), valid/RWX permission bits, and age-based true \textbf{LRU} (\code{age\_q}: \code{0} = MRU .. \code{7} = LRU). On a TLB miss, \code{page\_table\_walker} executes a single-level hardware walk (\code{PT\_ENTRIES = 64}, \code{PTW\_LATENCY = 3} cycles: \code{PTW\_IDLE} $\to$ \code{PTW\_WALK} $\to$ \code{PTW\_REFILL}) and pulses \code{refill\_en} for 1 cycle.
+  \item \textbf{Pipeline Stall Integration (\code{rtl/if\_stage.sv}, \code{rtl/mem\_stage.sv}, \code{rtl/core\_top.sv}):}
+    \code{mem\_stall = icache\_stall || dcache\_stall} holds the highest control priority (\code{mem\_stall} $>$ \code{trap\_taken\_mem} $>$ \code{redirect\_ex} $>$ \code{load\_use\_stall}). During \code{mem\_stall}, \code{IF}, \code{IF/ID}, \code{ID/EX}, and \code{EX/MEM} freeze, any retiring \code{MEM/WB} register write is captured into matching \code{ID/EX} operands (\code{idex\_rs1\_q}/\code{idex\_rs2\_q}), and \code{MEM/WB} becomes a bubble to prevent double-retirement. Stage hold registers (\code{if\_done\_q}, \code{mem\_done\_q}) ensure completed accesses are never double-counted during cross-stalls.
+\end{itemize}
+
+\subsection{Verification Testbenches, Test Cases \& Hit-Rate Measurements}
+
+All 11 Phase~3 verification programs (9 directed Phase~3 tests + Phase~0 and Phase~1 regressions) compiled with Verilator~5.032 (\code{-Wall}, 0 warnings) and passed \textbf{11 / 11} against \code{sw/golden\_model.py} (Table~\ref{tab:p3_tests}).
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{} l Y c c c c c c @{}}
+    \toprule
+    \textbf{Test File (\code{tb/programs/})} & \textbf{Access Pattern} & \textbf{I-\$ Hit} & \textbf{D-\$ Hit} & \textbf{iTLB Hit} & \textbf{dTLB Hit} & \textbf{Cyc/Ret (CPI)} & \textbf{Status} \\
+    \midrule
+    \code{phase0\_basic.s} & Baseline smoke (10 D-ops) & 74.3\% & 80.0\% & 97.1\% & 90.0\% & 135/31 (4.35) & \pass \\
+    \code{sample\_hazards.s} & Phase~1 RAW + load-use & 75.0\% & 50.0\% & 91.7\% & 50.0\% & 58/8 (7.25) & \pass \\
+    \code{p3\_spatial\_locality.s} & Spatial/temporal + \code{sb/sh/lb/lh} & 74.1\% & \textbf{86.7\%} & 98.3\% & \textbf{93.3\%} & 211/54 (\textbf{3.91}) & \pass \\
+    \code{p3\_cache\_eviction.s} & 2-way Set~0 conflict + dirty WB & 73.5\% & 25.0\% & 98.0\% & 87.5\% & 235/45 (5.22) & \pass \\
+    \code{p3\_tlb\_walk.s} & 10-page stride ($>8$-entry dTLB) & 74.7\% & 18.8\% & 98.9\% & 25.0\% & 510/81 (6.30) & \pass \\
+    \code{p3\_dcache\_write\_policy.s} & Clean evict, dirty upgrade, WA & 74.4\% & 65.0\% & 97.7\% & 90.0\% & 230/39 (5.90) & \pass \\
+    \code{p3\_subword\_dirty\_wb.s} & Sub-word merges + dirty WB & 75.0\% & 50.0\% & 98.6\% & 91.7\% & 329/68 (4.84) & \pass \\
+    \code{p3\_tlb\_lru\_pingpong.s} & 8-entry dTLB LRU thrashing & 74.1\% & 0.0\% & 98.8\% & 29.4\% & 535/81 (6.60) & \pass \\
+    \code{p3\_jal\_dcache\_stall.s} & \code{JAL/JALR} during D-\$ stall & 73.9\% & 57.1\% & 97.8\% & 71.4\% & 195/38 (5.16) & \pass \\
+    \code{p3\_stall\_hazard\_stress.s} & Dual I/D stalls + fwd + load-use & 73.7\% & 46.9\% & 96.8\% & 65.6\% & 625/85 (7.35) & \pass \\
+    \code{p3\_itlb\_icache\_evict.s} & Multi-page code ($>8$ iTLB) & 71.6\% & 66.7\% & 87.5\% & 66.7\% & 373/46 (8.11) & \pass \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Phase~3 memory hierarchy hit-rate and CPI impact measurements extracted directly from hardware counters (\code{hit\_count\_q}, \code{miss\_count\_q}, \code{cycle\_count\_q}, \code{retire\_count\_q}).}
+  \label{tab:p3_tests}
+\end{table}
+
+\textbf{CPI Impact Analysis:} Relative to the ideal 0-latency memory baseline (\code{phase0\_basic.s} CPI $\approx 1.13$), realistic 2-way caches (\code{MEM\_LATENCY = 2} cycles/beat) and 8-entry TLBs (\code{PTW\_LATENCY = 3} cycles) yield a CPI of \textbf{3.91} on high-locality code (\code{p3\_spatial\_locality.s}: 86.7\% D-cache / 93.3\% dTLB hit rate) and \textbf{6.30--8.11} under adversarial capacity/conflict thrashing (\code{p3\_tlb\_walk.s}, \code{p3\_tlb\_lru\_pingpong.s}, \code{p3\_itlb\_icache\_evict.s}).
+
+\newpage
+\wavefig{phase3/p3_dcache_miss_wb_hit.png}{Phase~3 D-cache dirty eviction and refill waveform (\code{p3\_cache\_eviction.s}, Cycles~105--130): miss on \code{0x1200} asserts \code{dcache\_stall=mem\_stall=1}, writes back dirty victim \code{0x1100..0x110C} in \code{S\_WRITEBACK} (C108--C115), refills \code{0x1200..0x120C} in \code{S\_REFILL} (C116--C123), and releases via \code{S\_RESPOND} (C124).}{fig:p3_dcache}
+
+\wavefig{phase3/p3_tlb_miss_ptw_hit.png}{Phase~3 dTLB miss, PTW walk, and hit waveform (\code{p3\_tlb\_walk.s}, Cycles~364--389): dTLB miss on \code{0x2400} (\code{req\_vpn=9}) triggers a 3-cycle \code{dtlb\_ptw\_inst} walk (C365--C367) and 1-cycle \code{refill\_en} pulse (C368), followed by immediate translation hit (C369) and back-to-back 0-cycle dTLB hits (C387--C389).}{fig:p3_tlb}
+
+\newpage
+\begin{figure}[H]
+  \centering
+  \captionsetup{justification=raggedright, singlelinecheck=false}
+  \setlength{\fboxsep}{2pt}
+  \setlength{\fboxrule}{0.4pt}
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \fcolorbox{rulegray}{white}{\includegraphics[width=0.97\textwidth]{phase3/p3_dcache_wb.png}}
+    \caption{GTKWave capture (\code{p3\_dcache\_write\_policy.s}): \code{S\_WRITEBACK} $\to$ \code{S\_REFILL} $\to$ \code{S\_RESPOND} writing back sub-word merged data \code{0x12F09B5A}.}
+    \label{fig:p3_wb}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \fcolorbox{rulegray}{white}{\includegraphics[width=0.97\textwidth]{phase3/p3_itlb_ptw.png}}
+    \caption{GTKWave capture (\code{p3\_itlb\_icache\_evict.s}): \code{itlb\_inst} capacity misses on VPNs \code{0x08}/\code{0x09}/\code{0x02}, PTW \code{refill\_en} pulses, and LRU \code{victim\_idx} progression.}
+    \label{fig:p3_itlb}
+  \end{minipage}
+\end{figure}
+
+\wavefig{phase3/p3_stall_jalr.png}{GTKWave capture (\code{p3\_jal\_dcache\_stall.s}): verifies \code{mem\_stall} $>$ \code{redirect\_ex} priority --- \code{jump\_taken=1} in EX is held intact across a full D-cache dirty writeback and refill before \code{if\_pc} redirects cleanly to \code{0x00000400}.}{fig:p3_jalr}
+
+\subsection{Explicit AI Usage (Phase 3)}
+\begin{aiblock}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Tool(s) Used:} Google Antigravity (following shared Playbook Prompts~2--5; see Appendix~\ref{app:prompts}).
+  \item \textbf{Prompts / Questions Asked:} Requested implementation of the 2-way write-back cache (\code{rtl/cache.sv}), 8-entry LRU TLB + single-level PTW (\code{rtl/tlb.sv}), \code{mem\_stall} pipeline integration (\code{if\_stage.sv}, \code{mem\_stage.sv}, \code{core\_top.sv}), 9 directed \code{p3\_*.s} tests, automated VCD counter extraction, and waveform figures.
+  \item \textbf{AI Output Summary:} Generated \code{cache.sv}, \code{tlb.sv}, stage integration, 9 stress tests, hit-rate/CPI tables, and Figures~\ref{fig:p3_dcache}--\ref{fig:p3_tlb} alongside team GTKWave captures (Figures~\ref{fig:p3_wb}--\ref{fig:p3_jalr}).
+  \item \textbf{Verification \& Corrections:} Fixed Verilator \code{WIDTHEXPAND} lint warnings in \code{rtl/cache.sv} (achieving 0 RTL warnings); adjusted immediate encodings in \code{p3\_spatial\_locality.s} to avoid \code{OverflowError} in \code{sw/golden\_model.py}; caught and corrected an infinite-loop jump offset bug in \code{p3\_jal\_dcache\_stall.s} (\code{24 $\to$ 48}); and verified 11/11 tests pass against \code{sw/golden\_model.py} and VCD hardware counters.
+\end{itemize}
+\end{aiblock}
