@@ -330,4 +330,67 @@ module cache #(
     end
   end
 
+  // ================= Bonus: Cache Assertions & Coverage =================
+  logic prev_miss_idle_q;
+  int unsigned ast_eval_cache_hit_q,  ast_trig_cache_hit_q,  ast_fail_cache_hit_q;
+  int unsigned ast_eval_cache_miss_q, ast_trig_cache_miss_q, ast_fail_cache_miss_q;
+  int unsigned ast_eval_cache_lru_q,  ast_trig_cache_lru_q,  ast_fail_cache_lru_q;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      prev_miss_idle_q <= 1'b0;
+    end else begin
+      prev_miss_idle_q <= (state_q == S_IDLE) && req_valid && !cache_hit;
+    end
+  end
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      ast_eval_cache_hit_q  <= 0; ast_trig_cache_hit_q  <= 0; ast_fail_cache_hit_q  <= 0;
+      ast_eval_cache_miss_q <= 0; ast_trig_cache_miss_q <= 0; ast_fail_cache_miss_q <= 0;
+      ast_eval_cache_lru_q  <= 0; ast_trig_cache_lru_q  <= 0; ast_fail_cache_lru_q  <= 0;
+    end else begin
+      // A cache hit must return the correct data from the matching way
+      ast_eval_cache_hit_q <= ast_eval_cache_hit_q + 1;
+      if ((state_q == S_IDLE) && req_valid && cache_hit && !req_we && (req_size == 2'b10)) begin
+        ast_trig_cache_hit_q <= ast_trig_cache_hit_q + 1;
+        if (resp_rdata != data_mem[req_set][hit_way][req_word_idx])
+          ast_fail_cache_hit_q <= ast_fail_cache_hit_q + 1;
+      end
+      assert (!((state_q == S_IDLE) && req_valid && cache_hit && !req_we &&
+                (req_size == 2'b10) &&
+                (resp_rdata != data_mem[req_set][hit_way][req_word_idx])))
+        else $error("Cache hit returned incorrect word data");
+
+      // A cache miss must initiate the required writeback or refill operation
+      ast_eval_cache_miss_q <= ast_eval_cache_miss_q + 1;
+      if (prev_miss_idle_q) begin
+        ast_trig_cache_miss_q <= ast_trig_cache_miss_q + 1;
+        if (state_q != S_WRITEBACK && state_q != S_REFILL)
+          ast_fail_cache_miss_q <= ast_fail_cache_miss_q + 1;
+      end
+      assert (!(prev_miss_idle_q && (state_q != S_WRITEBACK && state_q != S_REFILL)))
+        else $error("Cache miss did not initiate writeback or refill");
+
+      // Cache replacement must follow the implemented LRU policy when both ways are valid
+      ast_eval_cache_lru_q <= ast_eval_cache_lru_q + 1;
+      if (ASSOC == 2) begin
+        if ((state_q == S_IDLE) && req_valid && !cache_hit && valid_mem[req_set][0] && valid_mem[req_set][1]) begin
+          ast_trig_cache_lru_q <= ast_trig_cache_lru_q + 1;
+          if (victim_way != WAY_BITS'(lru_q[req_set]))
+            ast_fail_cache_lru_q <= ast_fail_cache_lru_q + 1;
+        end
+        assert (!((state_q == S_IDLE) && req_valid && !cache_hit &&
+                  valid_mem[req_set][0] && valid_mem[req_set][1] &&
+                  (victim_way != WAY_BITS'(lru_q[req_set]))))
+          else $error("Cache replacement victim did not follow LRU policy");
+      end
+
+      // Functional coverage for cache hit, cache miss, and cache replacement/refill
+      cover ((state_q == S_IDLE) && req_valid && cache_hit);
+      cover ((state_q == S_IDLE) && req_valid && !cache_hit);
+      cover ((state_q == S_REFILL) && mem_resp_ready);
+    end
+  end
+
 endmodule : cache

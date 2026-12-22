@@ -147,7 +147,33 @@ module tlb #(
     end
   end
 
+  // ================= Bonus: TLB Assertions & Coverage =================
+  int unsigned ast_eval_tlb_hit_q, ast_trig_tlb_hit_q, ast_fail_tlb_hit_q;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      ast_eval_tlb_hit_q <= 0; ast_trig_tlb_hit_q <= 0; ast_fail_tlb_hit_q <= 0;
+    end else begin
+      // A TLB hit must return the correct physical address translation
+      ast_eval_tlb_hit_q <= ast_eval_tlb_hit_q + 1;
+      if (tlb_hit) begin
+        ast_trig_tlb_hit_q <= ast_trig_tlb_hit_q + 1;
+        if (paddr != {ppn_q[hit_idx], req_page_off})
+          ast_fail_tlb_hit_q <= ast_fail_tlb_hit_q + 1;
+      end
+      assert (!(tlb_hit && (paddr != {ppn_q[hit_idx], req_page_off})))
+        else $error("TLB hit returned incorrect physical address translation");
+
+      // Functional coverage for TLB hit and TLB miss
+      cover (lookup_valid && tlb_hit);
+      cover (lookup_valid && !tlb_hit);
+    end
+  end
+
 endmodule : tlb
+
+
+
 
 // ============================================================
 // page_table_walker — Single-Level Hardware Page Table Walker

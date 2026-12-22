@@ -439,4 +439,240 @@ module core_top import rv32i_pkg::*; #(
     end
   end
 
+  // ================= Bonus: Pipeline Assertions & Functional Coverage =================
+  logic prev_trap_taken_q;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      prev_trap_taken_q <= 1'b0;
+    end else begin
+      prev_trap_taken_q <= trap_taken_mem;
+    end
+  end
+
+  // Assertion evaluation, trigger, and failure counters (Phases 0-2)
+  int unsigned ast_eval_p0_invalid_q, ast_trig_p0_invalid_q, ast_fail_p0_invalid_q;
+  int unsigned ast_eval_p0_x0_q,      ast_trig_p0_x0_q,      ast_fail_p0_x0_q;
+  int unsigned ast_eval_p0_alu_op_q,  ast_trig_p0_alu_op_q,  ast_fail_p0_alu_op_q;
+  int unsigned ast_eval_p1_fwd_pri_q, ast_trig_p1_fwd_pri_q, ast_fail_p1_fwd_pri_q;
+  int unsigned ast_eval_p1_fwd_x0_q,  ast_trig_p1_fwd_x0_q,  ast_fail_p1_fwd_x0_q;
+  int unsigned ast_eval_p1_loaduse_q, ast_trig_p1_loaduse_q, ast_fail_p1_loaduse_q;
+  int unsigned ast_eval_p2_flush_q,   ast_trig_p2_flush_q,   ast_fail_p2_flush_q;
+  int unsigned ast_eval_p2_signed_q,  ast_trig_p2_signed_q,  ast_fail_p2_signed_q;
+  int unsigned ast_eval_p2_unsign_q,  ast_trig_p2_unsign_q,  ast_fail_p2_unsign_q;
+  int unsigned ast_eval_p2_bht_sat_q, ast_trig_p2_bht_sat_q, ast_fail_p2_bht_sat_q;
+  int unsigned ast_eval_p2_bp_upd_q,  ast_trig_p2_bp_upd_q,  ast_fail_p2_bp_upd_q;
+  int unsigned ast_eval_p2_squash_q,  ast_trig_p2_squash_q,  ast_fail_p2_squash_q;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      ast_eval_p0_invalid_q <= 0; ast_trig_p0_invalid_q <= 0; ast_fail_p0_invalid_q <= 0;
+      ast_eval_p0_x0_q      <= 0; ast_trig_p0_x0_q      <= 0; ast_fail_p0_x0_q      <= 0;
+      ast_eval_p0_alu_op_q  <= 0; ast_trig_p0_alu_op_q  <= 0; ast_fail_p0_alu_op_q  <= 0;
+      ast_eval_p1_fwd_pri_q <= 0; ast_trig_p1_fwd_pri_q <= 0; ast_fail_p1_fwd_pri_q <= 0;
+      ast_eval_p1_fwd_x0_q  <= 0; ast_trig_p1_fwd_x0_q  <= 0; ast_fail_p1_fwd_x0_q  <= 0;
+      ast_eval_p1_loaduse_q <= 0; ast_trig_p1_loaduse_q <= 0; ast_fail_p1_loaduse_q <= 0;
+      ast_eval_p2_flush_q   <= 0; ast_trig_p2_flush_q   <= 0; ast_fail_p2_flush_q   <= 0;
+      ast_eval_p2_signed_q  <= 0; ast_trig_p2_signed_q  <= 0; ast_fail_p2_signed_q  <= 0;
+      ast_eval_p2_unsign_q  <= 0; ast_trig_p2_unsign_q  <= 0; ast_fail_p2_unsign_q  <= 0;
+      ast_eval_p2_bht_sat_q <= 0; ast_trig_p2_bht_sat_q <= 0; ast_fail_p2_bht_sat_q <= 0;
+      ast_eval_p2_bp_upd_q  <= 0; ast_trig_p2_bp_upd_q  <= 0; ast_fail_p2_bp_upd_q  <= 0;
+      ast_eval_p2_squash_q  <= 0; ast_trig_p2_squash_q  <= 0; ast_fail_p2_squash_q  <= 0;
+    end else begin
+      // --- Phase 0: Basic datapath ---
+      // An invalid instruction must not cause architectural side effects (reg/mem writes)
+      ast_eval_p0_invalid_q <= ast_eval_p0_invalid_q + 1;
+      if (!memwb_valid_q || !exmem_valid_q) ast_trig_p0_invalid_q <= ast_trig_p0_invalid_q + 1;
+      if ((!memwb_valid_q && wb_rd_we) || (!exmem_valid_q && (exmem_ctrl_q.mem_write || exmem_ctrl_q.mem_read)))
+        ast_fail_p0_invalid_q <= ast_fail_p0_invalid_q + 1;
+      assert (!(!memwb_valid_q && wb_rd_we))
+        else $error("Invalid MEM/WB instruction attempted a register write");
+      assert (!(!exmem_valid_q && (exmem_ctrl_q.mem_write || exmem_ctrl_q.mem_read)))
+        else $error("Invalid EX/MEM instruction attempted a memory access");
+
+      // Register x0 must always remain zero on reads
+      ast_eval_p0_x0_q <= ast_eval_p0_x0_q + 1;
+      if (id_stage_inst.regfile_inst.rs1_addr == 5'd0 || id_stage_inst.regfile_inst.rs2_addr == 5'd0)
+        ast_trig_p0_x0_q <= ast_trig_p0_x0_q + 1;
+      if ((id_stage_inst.regfile_inst.rs1_addr == 5'd0 && id_stage_inst.regfile_inst.rs1_data != 32'd0) ||
+          (id_stage_inst.regfile_inst.rs2_addr == 5'd0 && id_stage_inst.regfile_inst.rs2_data != 32'd0))
+        ast_fail_p0_x0_q <= ast_fail_p0_x0_q + 1;
+      assert (id_stage_inst.regfile_inst.rs1_addr != 5'd0 || id_stage_inst.regfile_inst.rs1_data == 32'd0)
+        else $error("Register x0 read non-zero on rs1 port");
+      assert (id_stage_inst.regfile_inst.rs2_addr != 5'd0 || id_stage_inst.regfile_inst.rs2_data == 32'd0)
+        else $error("Register x0 read non-zero on rs2 port");
+
+      // ALU must receive the correct operand per immediate/register selection control
+      ast_eval_p0_alu_op_q <= ast_eval_p0_alu_op_q + 1;
+      if (idex_valid_q) ast_trig_p0_alu_op_q <= ast_trig_p0_alu_op_q + 1;
+      if ((ex_stage_inst.op_a != ((ex_stage_inst.ctrl.opa_sel == OP_A_PC) ? ex_stage_inst.pc : ex_stage_inst.rs1_fwd)) ||
+          (ex_stage_inst.op_b != ((ex_stage_inst.ctrl.opb_sel == OP_B_IMM) ? ex_stage_inst.imm : ex_stage_inst.rs2_fwd)))
+        ast_fail_p0_alu_op_q <= ast_fail_p0_alu_op_q + 1;
+      assert (ex_stage_inst.op_a == ((ex_stage_inst.ctrl.opa_sel == OP_A_PC)
+                                       ? ex_stage_inst.pc : ex_stage_inst.rs1_fwd))
+        else $error("ALU operand A does not match opa_sel control");
+      assert (ex_stage_inst.op_b == ((ex_stage_inst.ctrl.opb_sel == OP_B_IMM)
+                                       ? ex_stage_inst.imm : ex_stage_inst.rs2_fwd))
+        else $error("ALU operand B does not match opb_sel control");
+
+      // --- Phase 1: Forwarding and hazard handling ---
+      // EX/MEM forwarding must take priority over MEM/WB when both match the same source reg
+      ast_eval_p1_fwd_pri_q <= ast_eval_p1_fwd_pri_q + 1;
+      if (((exmem_valid_q && !trap_taken_mem && exmem_ctrl_q.reg_write &&
+            exmem_rd_addr_q != 5'd0 && exmem_rd_addr_q == idex_rs1_addr_q) &&
+           (memwb_valid_q && memwb_ctrl_q.reg_write && memwb_rd_addr_q == idex_rs1_addr_q)) ||
+          ((exmem_valid_q && !trap_taken_mem && exmem_ctrl_q.reg_write &&
+            exmem_rd_addr_q != 5'd0 && exmem_rd_addr_q == idex_rs2_addr_q) &&
+           (memwb_valid_q && memwb_ctrl_q.reg_write && memwb_rd_addr_q == idex_rs2_addr_q)))
+        ast_trig_p1_fwd_pri_q <= ast_trig_p1_fwd_pri_q + 1;
+      if (((exmem_valid_q && !trap_taken_mem && exmem_ctrl_q.reg_write &&
+            exmem_rd_addr_q != 5'd0 && exmem_rd_addr_q == idex_rs1_addr_q) &&
+           (memwb_valid_q && memwb_ctrl_q.reg_write && memwb_rd_addr_q == idex_rs1_addr_q) &&
+           (fwd_a_sel != 2'b01)) ||
+          ((exmem_valid_q && !trap_taken_mem && exmem_ctrl_q.reg_write &&
+            exmem_rd_addr_q != 5'd0 && exmem_rd_addr_q == idex_rs2_addr_q) &&
+           (memwb_valid_q && memwb_ctrl_q.reg_write && memwb_rd_addr_q == idex_rs2_addr_q) &&
+           (fwd_b_sel != 2'b01)))
+        ast_fail_p1_fwd_pri_q <= ast_fail_p1_fwd_pri_q + 1;
+      assert (!((exmem_valid_q && !trap_taken_mem && exmem_ctrl_q.reg_write &&
+                 exmem_rd_addr_q != 5'd0 && exmem_rd_addr_q == idex_rs1_addr_q) &&
+                (memwb_valid_q && memwb_ctrl_q.reg_write &&
+                 memwb_rd_addr_q == idex_rs1_addr_q) &&
+                (fwd_a_sel != 2'b01)))
+        else $error("EX/MEM forwarding did not take priority over MEM/WB for rs1");
+      assert (!((exmem_valid_q && !trap_taken_mem && exmem_ctrl_q.reg_write &&
+                 exmem_rd_addr_q != 5'd0 && exmem_rd_addr_q == idex_rs2_addr_q) &&
+                (memwb_valid_q && memwb_ctrl_q.reg_write &&
+                 memwb_rd_addr_q == idex_rs2_addr_q) &&
+                (fwd_b_sel != 2'b01)))
+        else $error("EX/MEM forwarding did not take priority over MEM/WB for rs2");
+
+      // Forwarding must not occur when the source register is x0
+      ast_eval_p1_fwd_x0_q <= ast_eval_p1_fwd_x0_q + 1;
+      if (idex_valid_q && (idex_rs1_addr_q == 5'd0 || idex_rs2_addr_q == 5'd0))
+        ast_trig_p1_fwd_x0_q <= ast_trig_p1_fwd_x0_q + 1;
+      if ((idex_rs1_addr_q == 5'd0 && fwd_a_sel != 2'b00) ||
+          (idex_rs2_addr_q == 5'd0 && fwd_b_sel != 2'b00))
+        ast_fail_p1_fwd_x0_q <= ast_fail_p1_fwd_x0_q + 1;
+      assert (!(idex_rs1_addr_q == 5'd0 && fwd_a_sel != 2'b00))
+        else $error("Forwarding occurred for rs1=x0");
+      assert (!(idex_rs2_addr_q == 5'd0 && fwd_b_sel != 2'b00))
+        else $error("Forwarding occurred for rs2=x0");
+
+      // A load-use dependency must trigger the required one-cycle stall
+      ast_eval_p1_loaduse_q <= ast_eval_p1_loaduse_q + 1;
+      if (idex_valid_q && idex_ctrl_q.mem_read && idex_rd_addr_q != 5'd0 &&
+          (idex_rd_addr_q == id_rs1_addr || idex_rd_addr_q == id_rs2_addr)) begin
+        ast_trig_p1_loaduse_q <= ast_trig_p1_loaduse_q + 1;
+        if (!(stall_if && stall_id && bubble_ex))
+          ast_fail_p1_loaduse_q <= ast_fail_p1_loaduse_q + 1;
+      end
+      assert (!((idex_valid_q && idex_ctrl_q.mem_read && idex_rd_addr_q != 5'd0 &&
+                 (idex_rd_addr_q == id_rs1_addr || idex_rd_addr_q == id_rs2_addr)) &&
+                !(stall_if && stall_id && bubble_ex)))
+        else $error("Load-use dependency did not trigger stall_if/stall_id/bubble_ex");
+
+      // --- Phase 2: Branch prediction and exceptions ---
+      // A flushed instruction after a trap must not write to a register
+      ast_eval_p2_flush_q <= ast_eval_p2_flush_q + 1;
+      if (prev_trap_taken_q) begin
+        ast_trig_p2_flush_q <= ast_trig_p2_flush_q + 1;
+        if (wb_rd_we) ast_fail_p2_flush_q <= ast_fail_p2_flush_q + 1;
+      end
+      assert (!(prev_trap_taken_q && wb_rd_we))
+        else $error("Flushed instruction wrote to a register after trap");
+
+      // Signed branch comparisons (BLT, BGE) must produce the correct result
+      ast_eval_p2_signed_q <= ast_eval_p2_signed_q + 1;
+      if (idex_valid_q && ex_stage_inst.ctrl.is_branch &&
+          (ex_stage_inst.ctrl.branch_funct3 == 3'b100 || ex_stage_inst.ctrl.branch_funct3 == 3'b101))
+        ast_trig_p2_signed_q <= ast_trig_p2_signed_q + 1;
+      if ((ex_stage_inst.ctrl.is_branch && ex_stage_inst.ctrl.branch_funct3 == 3'b100 &&
+           ex_stage_inst.branch_taken != ($signed(ex_stage_inst.rs1_fwd) < $signed(ex_stage_inst.rs2_fwd))) ||
+          (ex_stage_inst.ctrl.is_branch && ex_stage_inst.ctrl.branch_funct3 == 3'b101 &&
+           ex_stage_inst.branch_taken != ($signed(ex_stage_inst.rs1_fwd) >= $signed(ex_stage_inst.rs2_fwd))))
+        ast_fail_p2_signed_q <= ast_fail_p2_signed_q + 1;
+      assert (!(ex_stage_inst.ctrl.is_branch && ex_stage_inst.ctrl.branch_funct3 == 3'b100 &&
+                ex_stage_inst.branch_taken != ($signed(ex_stage_inst.rs1_fwd) < $signed(ex_stage_inst.rs2_fwd))))
+        else $error("Signed BLT branch comparison mismatch");
+      assert (!(ex_stage_inst.ctrl.is_branch && ex_stage_inst.ctrl.branch_funct3 == 3'b101 &&
+                ex_stage_inst.branch_taken != ($signed(ex_stage_inst.rs1_fwd) >= $signed(ex_stage_inst.rs2_fwd))))
+        else $error("Signed BGE branch comparison mismatch");
+
+      // Unsigned branch comparisons (BLTU, BGEU) must produce the correct result
+      ast_eval_p2_unsign_q <= ast_eval_p2_unsign_q + 1;
+      if (idex_valid_q && ex_stage_inst.ctrl.is_branch &&
+          (ex_stage_inst.ctrl.branch_funct3 == 3'b110 || ex_stage_inst.ctrl.branch_funct3 == 3'b111))
+        ast_trig_p2_unsign_q <= ast_trig_p2_unsign_q + 1;
+      if ((ex_stage_inst.ctrl.is_branch && ex_stage_inst.ctrl.branch_funct3 == 3'b110 &&
+           ex_stage_inst.branch_taken != (ex_stage_inst.rs1_fwd < ex_stage_inst.rs2_fwd)) ||
+          (ex_stage_inst.ctrl.is_branch && ex_stage_inst.ctrl.branch_funct3 == 3'b111 &&
+           ex_stage_inst.branch_taken != (ex_stage_inst.rs1_fwd >= ex_stage_inst.rs2_fwd)))
+        ast_fail_p2_unsign_q <= ast_fail_p2_unsign_q + 1;
+      assert (!(ex_stage_inst.ctrl.is_branch && ex_stage_inst.ctrl.branch_funct3 == 3'b110 &&
+                ex_stage_inst.branch_taken != (ex_stage_inst.rs1_fwd < ex_stage_inst.rs2_fwd)))
+        else $error("Unsigned BLTU branch comparison mismatch");
+      assert (!(ex_stage_inst.ctrl.is_branch && ex_stage_inst.ctrl.branch_funct3 == 3'b111 &&
+                ex_stage_inst.branch_taken != (ex_stage_inst.rs1_fwd >= ex_stage_inst.rs2_fwd)))
+        else $error("Unsigned BGEU branch comparison mismatch");
+
+      // BHT counter must saturate at its limits instead of wrapping around
+      ast_eval_p2_bht_sat_q <= ast_eval_p2_bht_sat_q + 1;
+      if (bp_update_en && branch_predictor_inst.valid_q[branch_predictor_inst.update_idx] &&
+          (branch_predictor_inst.tag_q[branch_predictor_inst.update_idx] == branch_predictor_inst.update_tag) &&
+          ((branch_predictor_inst.update_bht_cur == 2'b11 && branch_predictor_inst.update_taken) ||
+           (branch_predictor_inst.update_bht_cur == 2'b00 && !branch_predictor_inst.update_taken)))
+        ast_trig_p2_bht_sat_q <= ast_trig_p2_bht_sat_q + 1;
+      if ((branch_predictor_inst.valid_q[branch_predictor_inst.update_idx] &&
+           (branch_predictor_inst.tag_q[branch_predictor_inst.update_idx] == branch_predictor_inst.update_tag) &&
+           branch_predictor_inst.update_bht_cur == 2'b11 && branch_predictor_inst.update_taken &&
+           branch_predictor_inst.update_bht_next != 2'b11) ||
+          (branch_predictor_inst.valid_q[branch_predictor_inst.update_idx] &&
+           (branch_predictor_inst.tag_q[branch_predictor_inst.update_idx] == branch_predictor_inst.update_tag) &&
+           branch_predictor_inst.update_bht_cur == 2'b00 && !branch_predictor_inst.update_taken &&
+           branch_predictor_inst.update_bht_next != 2'b00))
+        ast_fail_p2_bht_sat_q <= ast_fail_p2_bht_sat_q + 1;
+      assert (!(branch_predictor_inst.valid_q[branch_predictor_inst.update_idx] &&
+                (branch_predictor_inst.tag_q[branch_predictor_inst.update_idx] == branch_predictor_inst.update_tag) &&
+                branch_predictor_inst.update_bht_cur == 2'b11 &&
+                branch_predictor_inst.update_taken &&
+                branch_predictor_inst.update_bht_next != 2'b11))
+        else $error("BHT counter wrapped past strongly taken (2'b11)");
+      assert (!(branch_predictor_inst.valid_q[branch_predictor_inst.update_idx] &&
+                (branch_predictor_inst.tag_q[branch_predictor_inst.update_idx] == branch_predictor_inst.update_tag) &&
+                branch_predictor_inst.update_bht_cur == 2'b00 &&
+                !branch_predictor_inst.update_taken &&
+                branch_predictor_inst.update_bht_next != 2'b00))
+        else $error("BHT counter wrapped below strongly not-taken (2'b00)");
+
+      // Branch predictor update must reflect the actual resolved branch outcome
+      ast_eval_p2_bp_upd_q <= ast_eval_p2_bp_upd_q + 1;
+      if (bp_update_en) begin
+        ast_trig_p2_bp_upd_q <= ast_trig_p2_bp_upd_q + 1;
+        if (bp_update_taken != (branch_taken_ex || jump_taken_ex))
+          ast_fail_p2_bp_upd_q <= ast_fail_p2_bp_upd_q + 1;
+      end
+      assert (!(bp_update_en && (bp_update_taken != (branch_taken_ex || jump_taken_ex))))
+        else $error("Branch predictor update does not match resolved branch outcome");
+
+      // Younger instructions in IF/ID, ID/EX, and EX/MEM must be flushed after an exception
+      ast_eval_p2_squash_q <= ast_eval_p2_squash_q + 1;
+      if (prev_trap_taken_q) begin
+        ast_trig_p2_squash_q <= ast_trig_p2_squash_q + 1;
+        if (ifid_valid_q || idex_valid_q || exmem_valid_q)
+          ast_fail_p2_squash_q <= ast_fail_p2_squash_q + 1;
+      end
+      assert (!(prev_trap_taken_q && (ifid_valid_q || idex_valid_q || exmem_valid_q)))
+        else $error("Younger instructions were not flushed after exception");
+
+      // --- Functional Coverage ---
+      cover (fwd_a_sel == 2'b01 || fwd_b_sel == 2'b01); // EX/MEM forwarding
+      cover (fwd_a_sel == 2'b10 || fwd_b_sel == 2'b10); // MEM/WB forwarding
+      cover (bubble_ex && !mem_stall);                  // Load-use stall
+      cover (bp_update_en && bp_update_taken);          // Branch/jump taken
+      cover (bp_update_en && !bp_update_taken);         // Branch not-taken
+      cover (bp_update_en && mispredict_ex);            // Branch misprediction
+      cover (trap_taken_mem);                           // Exception/trap taken
+    end
+  end
+
 endmodule : core_top
