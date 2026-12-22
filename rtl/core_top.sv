@@ -445,7 +445,7 @@ module core_top import rv32i_pkg::*; #(
     if (!rst_n) begin
       prev_trap_taken_q <= 1'b0;
     end else begin
-      prev_trap_taken_q <= trap_taken_mem;
+      prev_trap_taken_q <= trap_taken_mem && !mem_stall;
     end
   end
 

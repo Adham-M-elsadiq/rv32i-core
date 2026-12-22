@@ -52,7 +52,7 @@ assemble:
 	$(PYTHON) sw/asm.py $(PROGRAM)
 
 clean:
-	rm -rf $(BUILD_DIR) *.vcd retire_log.txt golden_log.txt
+	rm -rf $(BUILD_DIR) $(COV_DIR) cov_report cov_annotated *.vcd retire_log.txt golden_log.txt *.dat *.csv
 
 .PHONY: coverage coverage_clean verify_p0 verify_p1 verify_p2 verify_p3 verify_all
 
