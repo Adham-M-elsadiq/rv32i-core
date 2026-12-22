@@ -20,3 +20,11 @@ __pycache__/
 *.swp
 *.swo
 *~
+
+# Coverage & assertion temporary outputs
+*.dat
+*.csv
+cov_report/
+cov_annotated/
+*:Zone.Identifier
+cov_out/
