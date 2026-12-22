@@ -5,6 +5,8 @@
 ## Cover Page
 
 * **Course:** [EECG341] Advanced Processor Architecture (Cairo University — Faculty of Engineering - EECE Department)
+* **Instructor:** Dr. Hossam Fahmy
+* **Teaching Assistant:** Eng. Hassan El-Menier
 * **Project:** 5-Stage Pipelined RV32I Processor
 * **Group Name:** `Group T1`
 * **Demo Video Link:** https://drive.google.com/drive/folders/112KXtp4wBEkyBsrM3g19jWR2ypJS7nb-?usp=drive_link
