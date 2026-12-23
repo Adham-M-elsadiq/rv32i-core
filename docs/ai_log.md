@@ -1,8 +1,8 @@
-# Explicit AI Usage Log — Group Risk V (`[EECG341]`)
+# Explicit AI Usage Log — Group Risk-V (`[EECG341]`)
 
 **Course:** `[EECG341]` Advanced Processor Architecture (Cairo University — Faculty of Engineering — EECE)  
 **Supervised by:** Dr. Hossam Fahmy · **Teaching Assistant:** Eng. Hassan El-Menier  
-**Group Name:** **Risk V**
+**Group Name:** **Risk-V**
 
 This log records our team's AI interactions per phase, mapped directly to the **Explicit AI Usage** sections in `docs/report_template.md`, `docs/sections/*.md`, and `docs/EECG341_RV32I_Final_Report.pdf`. All six team members standardized on a shared **5-Prompt Antigravity Playbook (Prompts 2–6)** anchored to `TEAM_RULES.md`:
 * **Prompt 2:** Daily Teammate Kickoff (branch/file isolation & priority-contract guardrail)

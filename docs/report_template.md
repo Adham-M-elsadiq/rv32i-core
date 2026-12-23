@@ -8,7 +8,7 @@
 * **Supervised by:** Dr. Hossam Fahmy
 * **Teaching Assistant:** Eng. Hassan El-Menier
 * **Project:** 5-Stage Pipelined RV32I Processor
-* **Group Name:** **Risk V**
+* **Group Name:** **Risk-V**
 * **Demo Video Link:** https://drive.google.com/drive/folders/112KXtp4wBEkyBsrM3g19jWR2ypJS7nb-?usp=drive_link
 * **Repository:** `https://github.com/Adham-M-elsadiq/rv32i-core` (Branch: `main` — Phases 0–3 + Bonus Integrated)
 

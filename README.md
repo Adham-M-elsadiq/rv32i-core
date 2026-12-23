@@ -1,9 +1,9 @@
-# 5-Stage Pipelined RV32I Processor — Group Risk V (`[EECG341]`)
+# 5-Stage Pipelined RV32I Processor — Group Risk-V (`[EECG341]`)
 
 **Cairo University — Faculty of Engineering — Electronics & Electrical Communications Engineering (EECE)**  
 **Course:** `[EECG341]` Advanced Processor Architecture  
 **Supervised by:** Dr. Hossam Fahmy · **Teaching Assistant:** Eng. Hassan El-Menier  
-**Group Name:** **Risk V**  
+**Group Name:** **Risk-V**  
 **Demo Video:** https://drive.google.com/drive/folders/112KXtp4wBEkyBsrM3g19jWR2ypJS7nb-?usp=drive_link
 
 ---
