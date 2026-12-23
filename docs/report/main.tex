@@ -1,7 +1,7 @@
 \documentclass[10pt,a4paper]{article}
 
 % ==================== USER METADATA MACROS ====================
-\newcommand{\GroupName}{Group T1}
+\newcommand{\GroupName}{Risk V}
 \newcommand{\DemoVideoLink}{https://drive.google.com/drive/folders/112KXtp4wBEkyBsrM3g19jWR2ypJS7nb-?usp=drive_link}
 \newcommand{\RepoURL}{https://github.com/Adham-M-elsadiq/rv32i-core}
 
@@ -45,8 +45,8 @@
   hypertexnames=false,
   linkcolor=navy,
   urlcolor=steel,
-  pdftitle={EECG341 RV32I Pipelined Processor -- Final Project Report},
-  pdfauthor={Group T1 -- Cairo University EECE}
+  pdftitle={EECG341 RV32I Pipelined Processor -- Final Project Report (Group Risk V)},
+  pdfauthor={Group Risk V -- Cairo University EECE}
 }
 
 % ==================== TYPOGRAPHY & TIGHT FLOAT PACKING ====================
@@ -97,7 +97,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\footnotesize\textcolor{muted}{EECG341 --- 5-Stage Pipelined RV32I Processor (Final Report)}}
-\fancyhead[R]{\footnotesize\textcolor{muted}{\GroupName{} $\cdot$ Cairo University EECE}}
+\fancyhead[R]{\footnotesize\textcolor{muted}{Group \GroupName{} $\cdot$ Cairo University EECE}}
 \fancyfoot[C]{\footnotesize\textcolor{muted}{Page \thepage\ of \pageref{LastPage}}}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
@@ -191,15 +191,33 @@
       at (\textwidth-0.4cm, 0.84cm) {EECG341};
   \end{tikzpicture}
 
-  \vspace{0.38cm}
+  \vspace{0.34cm}
 
-  % Title Block
+  % Title Block + Clean External Supervision Line (Dr. & TA outside the table)
   \begin{center}
     {\fontsize{21}{24}\selectfont\bfseries\textcolor{navy}{5-Stage Pipelined RV32I Processor}\\[0.14cm]
     \normalsize\normalfont\textcolor{muted}{Final Project Report --- Phases 0--3 \& Bonus Track (Assertions and Functional Coverage)}\par}
+
+    \vspace{0.24cm}
+    \begin{tikzpicture}
+      \node[
+        rectangle,
+        rounded corners=2pt,
+        draw=rulegray,
+        fill=tintbg,
+        line width=0.45pt,
+        inner xsep=14pt,
+        inner ysep=5pt,
+        font=\small
+      ] {%
+        \textcolor{navy}{\textbf{Supervised by:}}\;\textcolor{ink}{Dr.\ Hossam Fahmy}%
+        \qquad\textcolor{rulegray}{|}\qquad%
+        \textcolor{navy}{\textbf{Teaching Assistant:}}\;\textcolor{ink}{Eng.\ Hassan El-Menier}%
+      };
+    \end{tikzpicture}
   \end{center}
 
-  \vspace{0.24cm}
+  \vspace{0.22cm}
 
   % Bespoke Full-Processor Microarchitecture Visual (TikZ)
   \begin{center}
@@ -269,45 +287,42 @@
   \end{tikzpicture}
   \end{center}
 
-  \vspace{0.22cm}
+  \vspace{0.24cm}
 
-  % Project Metadata Table
-  \renewcommand{\arraystretch}{1.16}
-  \footnotesize
+  % Project Metadata Table (concise, high-signal fields only)
+  \renewcommand{\arraystretch}{1.24}
+  \small
   \begin{tabularx}{\textwidth}{@{} >{\bfseries\color{navy}}l Y @{}}
     \toprule
     Course & {[EECG341]} Advanced Processor Architecture \\
-    Instructor & Dr.\ Hossam Fahmy \\
-    Teaching Assistant & Eng.\ Hassan El-Menier \\
     Group Name & \textbf{\GroupName} \\
-    ISA \& Toolchain & RISC-V RV32I $\cdot$ SystemVerilog $\cdot$ Verilator~5.032 $\cdot$ Python~3 \\
     Submission Date & Tuesday, December 22, 2026 \\
-    GitHub Repository & \url{https://github.com/Adham-M-elsadiq/rv32i-core} \;(Branch: \code{main}) \\
+    GitHub Repository & \footnotesize\url{https://github.com/Adham-M-elsadiq/rv32i-core} \;(Branch: \code{main}) \\
     Demo Video Link & \scriptsize\url{https://drive.google.com/drive/folders/112KXtp4wBEkyBsrM3g19jWR2ypJS7nb-?usp=drive_link} \\
     \bottomrule
   \end{tabularx}
 
-  \vspace{0.28cm}
+  \vspace{0.34cm}
 
-  % Group Members Table
-  {\small\bfseries\textcolor{navy}{Group Members \& Individual Contributions}}\\[3pt]
-  \footnotesize
-  \setlength{\tabcolsep}{3.8pt}
-  \renewcommand{\arraystretch}{1.18}
-  \begin{tabularx}{\textwidth}{@{} c l c c c l Y @{}}
+  % Group Members Table (clean, uncluttered 5-column layout)
+  {\normalsize\bfseries\textcolor{navy}{Group Members \& Individual Contributions}}\\[4pt]
+  \small
+  \setlength{\tabcolsep}{6pt}
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{} c l c c Y @{}}
     \toprule
-    \textbf{\#} & \textbf{Full Name} & \textbf{ID} & \textbf{Sec} & \textbf{BN} & \textbf{GitHub} & \textbf{Primary Contribution(s)} \\
+    \textbf{\#} & \textbf{Full Name} & \textbf{ID} & \textbf{BN} & \textbf{Primary Contribution(s)} \\
     \midrule
-    1 & Adham Mohamed Elsadiq & 91240142 & 1 & 17 & \code{Adham-M-elsadiq} & Phase~0 (Baseline Check) \& Phase~2 (Branches \& Exceptions) \\
-    2 & Radwa Ahmed Abd-Elsattar & 91240969 & 2 & 6 & \code{Radwa-Ahmedx3} & Phase~1 (Forwarding \& Load-Use Hazard Unit) \\
-    3 & Ahmed Wael Mohammed & 91240930 & 1 & 16 & \code{Euro-Max} & Phase~2 (2-Bit BHT+BTB Predictor \& Precise Traps) \\
-    4 & Kerolos Samir Khalil & 91240586 & 3 & 7 & \code{Kerolos-Samir-Karas} & Phase~3 (2-Way Caches, 8-Entry LRU TLBs \& PTW) \\
-    5 & Mark Youssef Shawky & 91240595 & 3 & 8 & \code{Mark-155} & Phase~3 (Memory Hierarchy Integration \& Verification) \\
-    6 & Muhammad Sameer Abdelhamid & 91240662 & 3 & 21 & \code{mhmd-sameer309} & Phase~4 / Bonus (Assertions \& Functional Coverage) \\
+    1 & Adham Mohamed Elsadiq & 91240142 & 17 & Phase~0 (Baseline) \& Phase~2 (Branches \& Exceptions) \\
+    2 & Radwa Ahmed Abd-Elsattar & 91240969 & 6 & Phase~1 (Forwarding \& Load-Use Hazard Unit) \\
+    3 & Ahmed Wael Mohammed & 91240930 & 16 & Phase~2 (2-Bit BHT+BTB Predictor \& Precise Traps) \\
+    4 & Kerolos Samir Khalil & 91240586 & 7 & Phase~3 (2-Way Caches, 8-Entry LRU TLBs \& PTW) \\
+    5 & Mark Youssef Shawky & 91240595 & 8 & Phase~3 (Memory Hierarchy Integration \& Verification) \\
+    6 & Muhammad Sameer Abdelhamid & 91240662 & 21 & Phase~4 / Bonus (Assertions \& Functional Coverage) \\
     \bottomrule
   \end{tabularx}
 
-  \vspace{0.32cm}
+  \vspace{0.36cm}
 
   % Executive Verification Summary + Visual KPI Strip
   {\small\bfseries\textcolor{navy}{Executive Verification Summary (\code{main} Integrated Core)}}\\[3pt]

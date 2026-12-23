@@ -70,8 +70,6 @@ This bonus phase adds **16 Verilator-compatible assertions (`assert`)** with per
 ## 5. How to Run
 
 ```bash
-cd ~/eecg341/rv32i-core
-
 # Single-phase verification
 make verify_p0
 make verify_p1
@@ -86,3 +84,12 @@ make coverage_clean
 ```
 
 Generated `.dat` and `.csv` artifacts are stored inside `cov_out/` (ignored by Git). The formatted final summary is automatically written to `docs/verification_report.md`.
+
+---
+
+## 6. Explicit AI Usage (Bonus)
+
+* **Tool(s) Used:** Google Antigravity (following shared Playbook Prompts 2–6; see `docs/ai_log.md`).
+* **Prompts / Questions Asked:** Requested design guidance and code review for adding Verilator-compatible clocked assertions (`assert`) with Evaluation/Triggered/Failure counters across Phases 0–3, SystemVerilog `cover` statements merged with `verilator_coverage`, automated Markdown report generation (`sw/gen_report.py`), and a full 23-test integration audit on `main`.
+* **AI Output Summary:** Assisted with implementing 16 assertions (`A1–D4`) and 12 `cover` points (`B_C1–D_C5`) across `rtl/core_top.sv`, `rtl/cache.sv`, `rtl/tlb.sv`, and `tb/tb_core.sv`, plus `Makefile` verification targets (`verify_p0`–`verify_all`), `sw/gen_report.py`, and `docs/bonus_coverage_report.md`.
+* **Verification & Corrections:** During full 23-test regression auditing across all Phase 0–3 programs, `tb/programs/p2_exc_illegal.s` caught a subtle edge case in assertion `C6`: `prev_trap_taken_q <= trap_taken_mem` was not gated by `&& !mem_stall`, causing a false assertion abort when an I-cache stall coincided with `trap_taken_mem` (where `mem_stall > trap_taken_mem` freezes the pipeline for that cycle). Gating `prev_trap_taken_q <= trap_taken_mem && !mem_stall` and adding `cov_out` to `make clean` resolved the issue cleanly; verified **23 / 23 PASS**, **0 Verilator warnings**, **16 / 16 assertions passing (0 failures)**, and **12 / 12 (100%) functional coverage** via `make verify_all`.

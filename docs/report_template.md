@@ -4,24 +4,24 @@
 
 ## Cover Page
 
-* **Course:** [EECG341] Advanced Processor Architecture (Cairo University — Faculty of Engineering - EECE Department)
-* **Instructor:** Dr. Hossam Fahmy
+* **Course:** [EECG341] Advanced Processor Architecture (Cairo University — Faculty of Engineering — EECE Department)
+* **Supervised by:** Dr. Hossam Fahmy
 * **Teaching Assistant:** Eng. Hassan El-Menier
 * **Project:** 5-Stage Pipelined RV32I Processor
-* **Group Name:** `Group T1`
+* **Group Name:** **Risk V**
 * **Demo Video Link:** https://drive.google.com/drive/folders/112KXtp4wBEkyBsrM3g19jWR2ypJS7nb-?usp=drive_link
 * **Repository:** `https://github.com/Adham-M-elsadiq/rv32i-core` (Branch: `main` — Phases 0–3 + Bonus Integrated)
 
 ### Group Members & Contributions
 
-| # | Full Name | Student ID | Sec | BN | GitHub | Primary Contribution(s) |
-| :---: | :--- | :---: | :---: | :---: | :--- | :--- |
-| 1 | Adham Mohamed Elsadiq | 91240142 | 1 | 17 | `Adham-M-elsadiq` | Phase 0 (Baseline Datapath Check) & Phase 2 (Exceptions & Branch Prediction) |
-| 2 | Radwa Ahmed Abd-Elsattar | 91240969 | 2 | 6 | `Radwa-Ahmedx3` | Phase 1 (Pipeline Hazards) |
-| 3 | Ahmed Wael Mohammed | 91240930 | 1 | 16 | `Euro-Max` | Phase 2 (Exceptions & Branch Prediction) |
-| 4 | Kerolos Samir Khalil | 91240586 | 3 | 7 | `Kerolos-Samir-Karas` | Phase 3 (Memory Hierarchy) |
-| 5 | Mark Youssef Shawky | 91240595 | 3 | 8 | `Mark-155` | Phase 3 (Memory Hierarchy) |
-| 6 | Muhammad Sameer Abdelhamid Abdelhay | 91240662 | 3 | 21 | `mhmd-sameer309` | Phase 4 / Bonus (Assertions & Coverage) |
+| # | Full Name | Student ID | BN | Primary Contribution(s) |
+| :---: | :--- | :---: | :---: | :--- |
+| 1 | Adham Mohamed Elsadiq | 91240142 | 17 | Phase 0 (Baseline Datapath Check) & Phase 2 (Exceptions & Branch Prediction) |
+| 2 | Radwa Ahmed Abd-Elsattar | 91240969 | 6 | Phase 1 (Pipeline Hazards) |
+| 3 | Ahmed Wael Mohammed | 91240930 | 16 | Phase 2 (Exceptions & Branch Prediction) |
+| 4 | Kerolos Samir Khalil | 91240586 | 7 | Phase 3 (Memory Hierarchy) |
+| 5 | Mark Youssef Shawky | 91240595 | 8 | Phase 3 (Memory Hierarchy) |
+| 6 | Muhammad Sameer Abdelhamid Abdelhay | 91240662 | 21 | Phase 4 / Bonus (Assertions & Coverage) |
 
 #### Phase Ownership Summary
 * **Phase 0 (Baseline Datapath Check):** Adham Mohamed Elsadiq (`Adham-M-elsadiq`)
